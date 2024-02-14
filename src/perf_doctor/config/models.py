@@ -1,0 +1,191 @@
+"""Configuration models.
+
+Responsibility
+--------------
+Define the schema of a perf-doctor project configuration file (YAML), which
+tells the tool: where the load-test results live, how to reach Prometheus
+and which queries map to which logical metric names, what the system's
+architecture looks like (components, dependencies, capacities), what
+sensitivity thresholds the deterministic analysis should use, and how (or
+whether) to call out to an AI provider.
+
+Input model
+-----------
+A YAML file on disk (see ``perf_doctor.config.loader``).
+
+Output model
+------------
+:class:`AppConfig`, a fully validated, typed configuration object used by
+every other module. Nothing downstream reads YAML directly.
+
+Algorithm
+---------
+Pure data validation via Pydantic; no business logic lives here.
+
+Limitations
+-----------
+Thresholds are global defaults with optional per-metric overrides; they are
+deliberately simple (ratios and fixed durations) rather than adaptive/
+statistically fitted, because predictable, explainable thresholds are more
+valuable for a diagnostics tool than opaque auto-tuning.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class LoadTestSourceConfig(BaseModel):
+    """Where to find load-test results and how to parse them."""
+
+    format: Literal["locust_csv", "k6_json"]
+    path: Path
+
+
+class PrometheusSourceConfig(BaseModel):
+    """How to reach Prometheus and which queries map to which metric names.
+
+    ``queries`` maps a *logical* metric name (used everywhere else in the
+    system) to a raw PromQL expression. Keeping this mapping explicit and
+    user-owned is what lets the architecture context and rule engine talk
+    about "the DB pool" instead of a specific PromQL string.
+    """
+
+    base_url: str
+    step_seconds: int = 15
+    timeout_seconds: float = 30.0
+    queries: dict[str, str] = Field(default_factory=dict)
+
+
+class ArchitectureComponent(BaseModel):
+    """A logical component of the system under test.
+
+    This is user-declared ground truth. The analysis engine and the AI layer
+    are only ever allowed to reason about components that appear here -- see
+    ``perf_doctor.ai.grounding`` for how that is enforced for AI output.
+    """
+
+    name: str
+    kind: str  # free text, e.g. "application", "connection_pool", "queue_consumer", "database"
+    depends_on: list[str] = Field(default_factory=list)
+    metrics: list[str] = Field(default_factory=list)
+    capacity: float | None = None
+    notes: str | None = None
+
+
+class ArchitectureContext(BaseModel):
+    """The full, user-declared system topology."""
+
+    components: list[ArchitectureComponent] = Field(default_factory=list)
+
+    def component_names(self) -> set[str]:
+        return {c.name for c in self.components}
+
+    def metrics_for(self, component_name: str) -> list[str]:
+        for c in self.components:
+            if c.name == component_name:
+                return c.metrics
+        return []
+
+    def component_for_metric(self, metric_name: str) -> str | None:
+        for c in self.components:
+            if metric_name in c.metrics:
+                return c.name
+        return None
+
+    def get(self, name: str) -> ArchitectureComponent | None:
+        for c in self.components:
+            if c.name == name:
+                return c
+        return None
+
+
+class PlateauThresholds(BaseModel):
+    """Sensitivity knobs for throughput plateau detection."""
+
+    min_growth_rate_ratio: float = 0.15
+    min_points_after: int = 3
+
+
+class InflectionThresholds(BaseModel):
+    """Sensitivity knobs for latency inflection detection."""
+
+    min_slope_ratio_increase: float = 2.0
+    smoothing_window: int = 3
+
+
+class SaturationThresholds(BaseModel):
+    """Sensitivity knobs for resource saturation detection."""
+
+    default_threshold_ratio: float = 0.85
+    sustained_fraction: float = 0.6
+    per_metric_threshold: dict[str, float] = Field(default_factory=dict)
+
+
+class TrendThresholds(BaseModel):
+    """Sensitivity knobs for monotonic trend detection."""
+
+    significance_alpha: float = 0.05
+    min_relative_slope: float = 0.05
+
+
+class CorrelationThresholds(BaseModel):
+    """Sensitivity knobs for correlation analysis."""
+
+    significance_alpha: float = 0.05
+    strong_coefficient: float = 0.6
+
+
+class AnalysisThresholds(BaseModel):
+    """All sensitivity knobs for the deterministic analysis engine."""
+
+    plateau: PlateauThresholds = Field(default_factory=PlateauThresholds)
+    inflection: InflectionThresholds = Field(default_factory=InflectionThresholds)
+    saturation: SaturationThresholds = Field(default_factory=SaturationThresholds)
+    trend: TrendThresholds = Field(default_factory=TrendThresholds)
+    correlation: CorrelationThresholds = Field(default_factory=CorrelationThresholds)
+    min_independent_signals_for_primary: int = 2
+
+
+class AIConfig(BaseModel):
+    """Optional AI analysis configuration. Disabled unless explicitly enabled."""
+
+    enabled: bool = False
+    provider: Literal["null", "openai_compatible"] = "null"
+    base_url: str | None = None
+    model: str | None = None
+    api_key_env: str | None = None
+    max_output_tokens: int = 1500
+    request_timeout_seconds: float = 60.0
+
+    @model_validator(mode="after")
+    def _validate_provider_requirements(self) -> AIConfig:
+        if self.enabled and self.provider == "openai_compatible":
+            if not self.base_url or not self.model:
+                raise ValueError(
+                    "ai.base_url and ai.model are required when provider=openai_compatible"
+                )
+        return self
+
+
+class ResamplingConfig(BaseModel):
+    """Time normalization / resampling parameters."""
+
+    frequency_seconds: int = 15
+    interpolation_limit: int = 2
+
+
+class AppConfig(BaseModel):
+    """Top-level, fully validated perf-doctor project configuration."""
+
+    project_name: str
+    load_test: LoadTestSourceConfig
+    prometheus: PrometheusSourceConfig | None = None
+    architecture: ArchitectureContext = Field(default_factory=ArchitectureContext)
+    resampling: ResamplingConfig = Field(default_factory=ResamplingConfig)
+    analysis: AnalysisThresholds = Field(default_factory=AnalysisThresholds)
+    ai: AIConfig = Field(default_factory=AIConfig)
+    experiments_dir: Path = Path("./experiments")
