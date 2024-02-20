@@ -1,0 +1,16 @@
+project_name: example-checkout-service
+
+load_test:
+  format: locust_csv
+  path: ./results/locust_stats_history.csv
+
+prometheus:
+  base_url: http://localhost:9090
+  queries:
+    cpu_utilization: 'avg(rate(process_cpu_seconds_total{job="checkout"}[1m]))'
+
+architecture:
+  components:
+    - name: checkout_service
+      kind: application
+      metrics: [cpu_utilization]
