@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 
 import httpx
 
@@ -123,7 +123,7 @@ class PrometheusCollector(MetricsCollector):
                     continue  # Prometheus can return "NaN"/"+Inf" strings
 
         points = [
-            TimeSeriesPoint(timestamp=datetime.fromtimestamp(ts, tz=None).astimezone(), value=v)
+            TimeSeriesPoint(timestamp=datetime.fromtimestamp(ts, tz=timezone.utc), value=v)
             for ts, v in sorted(merged.items())
         ]
         return TimeSeries(
