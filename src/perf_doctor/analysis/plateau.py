@@ -64,11 +64,15 @@ def detect_throughput_plateau(
         return PlateauSignal(metric=metric, detected=False, note="insufficient_data")
 
     df = df.sort_values("load")
+    if df["load"].nunique() < 4:
+        return PlateauSignal(metric=metric, detected=False, note="load_not_variable")
+
     n_bins = min(10, max(4, len(df) // 5))
     try:
         df["bin"] = pd.qcut(df["load"], q=n_bins, duplicates="drop")
     except ValueError:
         return PlateauSignal(metric=metric, detected=False, note="load_not_variable")
+    df = df.dropna(subset=["bin"])
 
     grouped = (
         df.groupby("bin", observed=True)
