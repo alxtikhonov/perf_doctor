@@ -115,6 +115,8 @@ class InflectionThresholds(BaseModel):
 
     min_slope_ratio_increase: float = 2.0
     smoothing_window: int = 3
+    min_points_after: int = 2
+    min_relative_latency_growth: float = 0.2
 
 
 class SaturationThresholds(BaseModel):

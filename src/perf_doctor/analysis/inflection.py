@@ -88,28 +88,42 @@ def detect_latency_inflection(
 
     baseline_n = max(1, len(slopes) // 3)
     baseline = float(np.mean(slopes[:baseline_n]))
+    baseline_latency = float(grouped["latency"].iloc[: baseline_n + 1].mean()) or 1e-9
+    min_points_after = thresholds.min_points_after
 
     for i in range(baseline_n, len(slopes)):
-        slope = slopes[i]
-        if baseline > 1e-9:
-            ratio = slope / baseline
-            triggered = ratio >= thresholds.min_slope_ratio_increase
-        else:
-            # Baseline was flat/falling: fall back to an absolute-growth check.
-            span = grouped["latency"].iloc[baseline_n] or 1e-9
-            ratio = slope / abs(span)
-            triggered = slope > 0 and abs(slope) > 0.1 * abs(span)
+        window = slopes[i : i + min_points_after]
+        if len(window) < min_points_after:
+            break
 
-        if triggered:
-            confidence = float(np.clip(ratio / max(thresholds.min_slope_ratio_increase, 1e-9) * 0.4, 0.3, 0.95))
+        if baseline > 1e-9:
+            ratios = [s / baseline for s in window]
+            rate_ok = all(r >= thresholds.min_slope_ratio_increase for r in ratios)
+            mean_ratio = float(np.mean(ratios))
+        else:
+            # Baseline was flat/falling: a ratio is undefined, so require the
+            # window to be consistently increasing instead.
+            rate_ok = all(s > 0 for s in window)
+            mean_ratio = float("inf") if rate_ok else 0.0
+
+        window_end_idx = min(len(grouped) - 1, i + min_points_after)
+        latency_after_window = float(grouped["latency"].iloc[window_end_idx])
+        relative_growth = (latency_after_window - baseline_latency) / baseline_latency
+        # Sustained rate increase alone is not enough -- noisy-flat series can
+        # produce short runs of "faster than baseline" slope by chance. Also
+        # require the latency level itself to have moved meaningfully.
+        magnitude_ok = relative_growth >= thresholds.min_relative_latency_growth
+
+        if rate_ok and magnitude_ok:
+            confidence = float(np.clip(0.5 + min(relative_growth, 1.0) * 0.4, 0.3, 0.95))
             return InflectionSignal(
                 metric=metric,
                 detected=True,
                 inflection_start=pd.Timestamp(grouped["time"].iloc[i]).to_pydatetime(),
                 inflection_load_level=float(grouped["load"].iloc[i]),
                 latency_before=float(grouped["latency"].iloc[max(0, i - 1)]),
-                latency_after=float(grouped["latency"].iloc[min(len(grouped) - 1, i + 1)]),
-                slope_ratio=float(ratio),
+                latency_after=latency_after_window,
+                slope_ratio=mean_ratio if mean_ratio != float("inf") else None,
                 confidence=confidence,
             )
 
