@@ -13,7 +13,8 @@ def _make_dataset(n=60) -> NormalizedDataset:
     load = np.linspace(5, 200, n)
     throughput = np.where(load < 100, load * 0.9, 90 + (load - 100) * 0.02)
     latency = np.where(load < 100, 40 + load * 0.1, 40 + 100 * 0.1 + (load - 100) * 1.5)
-    db_conns = np.concatenate([np.linspace(5, 45, n // 2), np.full(n - n // 2, 49)])
+    ramp_len = n // 3
+    db_conns = np.concatenate([np.linspace(5, 45, ramp_len), np.full(n - ramp_len, 49)])
 
     workload = pd.DataFrame(
         {
