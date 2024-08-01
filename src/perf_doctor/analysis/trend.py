@@ -71,7 +71,9 @@ def detect_trend(series: pd.Series, thresholds: TrendThresholds, metric: str) ->
     else:
         relative_slope = abs(slope * duration / mean_y)
 
-    significant = p_value < thresholds.significance_alpha and relative_slope >= thresholds.min_relative_slope
+    significant = (
+        p_value < thresholds.significance_alpha and relative_slope >= thresholds.min_relative_slope
+    )
     direction = "increasing" if slope > 0 else "decreasing"
     confidence = float(np.clip(abs(r_value), 0.0, 0.95)) if significant else 0.0
 

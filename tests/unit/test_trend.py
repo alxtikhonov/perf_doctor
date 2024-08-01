@@ -15,7 +15,9 @@ def test_detects_growing_trend() -> None:
     idx = _idx()
     rng = np.random.default_rng(3)
     values = np.linspace(10, 500, len(idx)) + rng.normal(0, 5, len(idx))
-    signal = detect_trend(pd.Series(values, index=idx), TrendThresholds(), metric="kafka_consumer_lag")
+    signal = detect_trend(
+        pd.Series(values, index=idx), TrendThresholds(), metric="kafka_consumer_lag"
+    )
     assert signal.detected is True
     assert signal.direction == "increasing"
     assert signal.confidence > 0.5

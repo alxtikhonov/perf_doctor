@@ -40,13 +40,17 @@ from __future__ import annotations
 import pandas as pd
 
 
-def resample_series(series: pd.Series, frequency_seconds: int, interpolation_limit: int = 2) -> pd.Series:
+def resample_series(
+    series: pd.Series, frequency_seconds: int, interpolation_limit: int = 2
+) -> pd.Series:
     if series.empty:
         return series
     freq = f"{frequency_seconds}s"
     resampled = series.resample(freq).mean()
     if interpolation_limit > 0:
-        resampled = resampled.interpolate(method="linear", limit=interpolation_limit, limit_area="inside")
+        resampled = resampled.interpolate(
+            method="linear", limit=interpolation_limit, limit_area="inside"
+        )
     return resampled
 
 

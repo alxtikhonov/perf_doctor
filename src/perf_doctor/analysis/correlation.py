@@ -85,7 +85,9 @@ def compute_correlation(
         abs(pearson_r) >= thresholds.strong_coefficient
         or abs(spearman_r) >= thresholds.strong_coefficient
     )
-    significant = pearson_p < thresholds.significance_alpha or spearman_p < thresholds.significance_alpha
+    significant = (
+        pearson_p < thresholds.significance_alpha or spearman_p < thresholds.significance_alpha
+    )
     detected = bool(strong and significant)
 
     confidence = (

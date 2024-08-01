@@ -149,7 +149,9 @@ def _to_series(points: list[tuple[pd.Timestamp, float]]) -> pd.Series:
     return pd.Series([v for _, v in points], index=idx).sort_index()
 
 
-def _bucket_count_rate(points: list[tuple[pd.Timestamp, float]], bucket: str, bucket_seconds: int) -> pd.Series:
+def _bucket_count_rate(
+    points: list[tuple[pd.Timestamp, float]], bucket: str, bucket_seconds: int
+) -> pd.Series:
     s = _to_series(points)
     if s.empty:
         return s
@@ -171,8 +173,14 @@ def _bucket_last(points: list[tuple[pd.Timestamp, float]], bucket: str) -> pd.Se
     return s.resample(bucket).last().ffill()
 
 
-def _bucket_percentile(points: list[tuple[pd.Timestamp, float]], bucket: str, pct: int) -> pd.Series:
+def _bucket_percentile(
+    points: list[tuple[pd.Timestamp, float]], bucket: str, pct: int
+) -> pd.Series:
     s = _to_series(points)
     if s.empty:
         return s
-    return s.resample(bucket).apply(lambda x: float(np.percentile(x, pct)) if len(x) else np.nan).dropna()
+    return (
+        s.resample(bucket)
+        .apply(lambda x: float(np.percentile(x, pct)) if len(x) else np.nan)
+        .dropna()
+    )

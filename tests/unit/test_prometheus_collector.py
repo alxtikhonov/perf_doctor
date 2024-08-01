@@ -28,7 +28,9 @@ def test_single_series_query() -> None:
             },
         )
 
-    collector = PrometheusCollector(base_url="http://prom.local", client=_client_with_handler(handler))
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
     dataset = collector.collect(
         {"cpu": "avg(cpu)"},
         datetime(2024, 1, 1, tzinfo=timezone.utc),
@@ -55,7 +57,9 @@ def test_multi_series_merged_by_sum() -> None:
             },
         )
 
-    collector = PrometheusCollector(base_url="http://prom.local", client=_client_with_handler(handler))
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
     dataset = collector.collect(
         {"connections": "connections_active"},
         datetime(2024, 1, 1, tzinfo=timezone.utc),
@@ -71,7 +75,9 @@ def test_empty_result_returns_empty_series() -> None:
             200, json={"status": "success", "data": {"resultType": "matrix", "result": []}}
         )
 
-    collector = PrometheusCollector(base_url="http://prom.local", client=_client_with_handler(handler))
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
     dataset = collector.collect(
         {"missing": "nonexistent_metric"},
         datetime(2024, 1, 1, tzinfo=timezone.utc),
@@ -84,7 +90,9 @@ def test_http_error_raises_collector_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"status": "error", "error": "boom"})
 
-    collector = PrometheusCollector(base_url="http://prom.local", client=_client_with_handler(handler))
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
     with pytest.raises(MetricsCollectorError):
         collector.collect(
             {"cpu": "avg(cpu)"},

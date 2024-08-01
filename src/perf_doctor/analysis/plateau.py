@@ -95,7 +95,10 @@ def detect_throughput_plateau(
     baseline = float(np.mean(slopes[:baseline_n]))
     if baseline <= 0:
         return PlateauSignal(
-            metric=metric, detected=False, baseline_growth_rate=baseline, note="no_positive_baseline_growth"
+            metric=metric,
+            detected=False,
+            baseline_growth_rate=baseline,
+            note="no_positive_baseline_growth",
         )
 
     ratios = [s / baseline for s in slopes]
@@ -120,4 +123,6 @@ def detect_throughput_plateau(
                 confidence=confidence,
             )
 
-    return PlateauSignal(metric=metric, detected=False, baseline_growth_rate=baseline, note="no_plateau_found")
+    return PlateauSignal(
+        metric=metric, detected=False, baseline_growth_rate=baseline, note="no_plateau_found"
+    )

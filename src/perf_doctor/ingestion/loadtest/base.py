@@ -33,7 +33,7 @@ from pathlib import Path
 from perf_doctor.timeseries.model import WorkloadDataset
 
 
-class UnsupportedLoadTestFormat(Exception):
+class UnsupportedLoadTestFormatError(Exception):
     """Raised when a requested load-test format has no registered parser."""
 
 

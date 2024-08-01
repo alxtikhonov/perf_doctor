@@ -96,7 +96,9 @@ def run_analysis(dataset: NormalizedDataset, config: AppConfig) -> AnalysisResul
     for col in workload.columns:
         if col.startswith("latency_") and col.endswith("_ms"):
             inflection_signals.append(
-                detect_latency_inflection(load_level, workload[col], thresholds.inflection, metric=col)
+                detect_latency_inflection(
+                    load_level, workload[col], thresholds.inflection, metric=col
+                )
             )
 
     saturation_signals: list[SaturationSignal] = []
@@ -109,7 +111,9 @@ def run_analysis(dataset: NormalizedDataset, config: AppConfig) -> AnalysisResul
         trend_signals.append(detect_trend(metrics[col], thresholds.trend, metric=col))
 
     if "error_rate" in workload.columns:
-        trend_signals.append(detect_trend(workload["error_rate"], thresholds.trend, metric="error_rate"))
+        trend_signals.append(
+            detect_trend(workload["error_rate"], thresholds.trend, metric="error_rate")
+        )
 
     correlation_signals: list[CorrelationSignal] = []
     primary_latency_col = _pick_primary_latency(workload.columns)

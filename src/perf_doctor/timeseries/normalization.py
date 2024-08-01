@@ -42,8 +42,6 @@ Limitations
 
 from __future__ import annotations
 
-from datetime import datetime
-
 import pandas as pd
 
 from perf_doctor.timeseries.model import MetricsDataset, WorkloadDataset
@@ -86,8 +84,12 @@ def normalize(
     else:
         start, end = w_start, w_end
 
-    norm_workload = _resample_frame(workload_frame, start, end, frequency_seconds, interpolation_limit)
-    norm_metrics = _resample_frame(metrics_frame, start, end, frequency_seconds, interpolation_limit)
+    norm_workload = _resample_frame(
+        workload_frame, start, end, frequency_seconds, interpolation_limit
+    )
+    norm_metrics = _resample_frame(
+        metrics_frame, start, end, frequency_seconds, interpolation_limit
+    )
 
     return NormalizedDataset(
         frequency_seconds=frequency_seconds,

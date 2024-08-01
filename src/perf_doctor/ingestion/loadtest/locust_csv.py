@@ -44,6 +44,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from perf_doctor.ingestion.loadtest.base import LoadTestParseError, LoadTestParser
@@ -128,9 +129,7 @@ class LocustCsvParser(LoadTestParser):
         )
 
 
-def _safe_divide(numerator, denominator):
-    import numpy as np
-
+def _safe_divide(numerator: np.ndarray, denominator: np.ndarray) -> np.ndarray:
     with np.errstate(divide="ignore", invalid="ignore"):
         result = np.where(denominator > 0, numerator / denominator, 0.0)
     return result

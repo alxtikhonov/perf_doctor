@@ -4,11 +4,18 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from perf_doctor.timeseries.model import MetricsDataset, TimeSeries, TimeSeriesPoint, WorkloadDataset
+from perf_doctor.timeseries.model import (
+    MetricsDataset,
+    TimeSeries,
+    TimeSeriesPoint,
+    WorkloadDataset,
+)
 from perf_doctor.timeseries.normalization import NormalizationError, normalize
 
 
-def _ts(name: str, start: datetime, n: int, step_seconds: int, value_fn, source="load_test") -> TimeSeries:
+def _ts(
+    name: str, start: datetime, n: int, step_seconds: int, value_fn, source="load_test"
+) -> TimeSeries:
     points = [
         TimeSeriesPoint(timestamp=start + timedelta(seconds=i * step_seconds), value=value_fn(i))
         for i in range(n)
@@ -31,7 +38,9 @@ def test_normalize_aligns_workload_and_metrics() -> None:
     workload = _workload(start)
     metrics = MetricsDataset(
         metrics={
-            "cpu": _ts("cpu", start + timedelta(seconds=10), 15, 5, lambda i: 0.5, source="prometheus")
+            "cpu": _ts(
+                "cpu", start + timedelta(seconds=10), 15, 5, lambda i: 0.5, source="prometheus"
+            )
         }
     )
 

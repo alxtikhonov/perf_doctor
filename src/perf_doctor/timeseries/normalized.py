@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 import pandas as pd
 
@@ -46,9 +47,9 @@ class NormalizedDataset:
     def column_names(self) -> list[str]:
         return list(self.workload.columns) + list(self.metrics.columns)
 
-    def to_serializable(self) -> dict:
-        def frame_to_records(frame: pd.DataFrame) -> dict:
-            out: dict[str, list[dict[str, float | str | None]]] = {}
+    def to_serializable(self) -> dict[str, Any]:
+        def frame_to_records(frame: pd.DataFrame) -> dict[str, list[dict[str, Any]]]:
+            out: dict[str, list[dict[str, Any]]] = {}
             for col in frame.columns:
                 series = frame[col]
                 out[col] = [
@@ -66,9 +67,9 @@ class NormalizedDataset:
         }
 
     @classmethod
-    def from_serializable(cls, data: dict) -> NormalizedDataset:
-        def records_to_frame(records: dict) -> pd.DataFrame:
-            cols = {}
+    def from_serializable(cls, data: dict[str, Any]) -> NormalizedDataset:
+        def records_to_frame(records: dict[str, Any]) -> pd.DataFrame:
+            cols: dict[str, pd.Series] = {}
             for name, points in records.items():
                 idx = pd.DatetimeIndex([p["t"] for p in points])
                 vals = [p["v"] for p in points]

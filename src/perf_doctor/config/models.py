@@ -165,11 +165,11 @@ class AIConfig(BaseModel):
 
     @model_validator(mode="after")
     def _validate_provider_requirements(self) -> AIConfig:
-        if self.enabled and self.provider == "openai_compatible":
-            if not self.base_url or not self.model:
-                raise ValueError(
-                    "ai.base_url and ai.model are required when provider=openai_compatible"
-                )
+        missing_fields = not self.base_url or not self.model
+        if self.enabled and self.provider == "openai_compatible" and missing_fields:
+            raise ValueError(
+                "ai.base_url and ai.model are required when provider=openai_compatible"
+            )
         return self
 
 

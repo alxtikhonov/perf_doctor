@@ -4,7 +4,12 @@ import numpy as np
 import pandas as pd
 
 from perf_doctor.analysis.engine import run_analysis
-from perf_doctor.config.models import AppConfig, ArchitectureComponent, ArchitectureContext, LoadTestSourceConfig
+from perf_doctor.config.models import (
+    AppConfig,
+    ArchitectureComponent,
+    ArchitectureContext,
+    LoadTestSourceConfig,
+)
 from perf_doctor.timeseries.normalized import NormalizedDataset
 
 

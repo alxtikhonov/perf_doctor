@@ -62,12 +62,11 @@ def detect_saturation(
     if clean.empty:
         return SaturationSignal(metric=metric, detected=False, note="no_data")
 
-    threshold_ratio = thresholds.per_metric_threshold.get(metric, thresholds.default_threshold_ratio)
+    threshold_ratio = thresholds.per_metric_threshold.get(
+        metric, thresholds.default_threshold_ratio
+    )
 
-    if capacity is not None and capacity > 0:
-        ratio_series = clean / capacity
-    else:
-        ratio_series = clean
+    ratio_series = clean / capacity if capacity is not None and capacity > 0 else clean
 
     is_saturated = ratio_series >= threshold_ratio
     saturated_fraction = float(is_saturated.mean())

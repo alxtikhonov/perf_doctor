@@ -42,7 +42,7 @@ Limitations
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 import pandas as pd
@@ -61,8 +61,8 @@ class TimeSeriesPoint(BaseModel):
     @classmethod
     def _to_utc(cls, v: datetime) -> datetime:
         if v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
-        return v.astimezone(timezone.utc)
+            return v.replace(tzinfo=UTC)
+        return v.astimezone(UTC)
 
 
 class TimeSeries(BaseModel):
@@ -110,8 +110,7 @@ class TimeSeries(BaseModel):
         """Build a :class:`TimeSeries` from a ``pandas.Series`` indexed by time."""
         clean = series.dropna()
         points = [
-            TimeSeriesPoint(timestamp=ts.to_pydatetime(), value=float(v))
-            for ts, v in clean.items()
+            TimeSeriesPoint(timestamp=ts.to_pydatetime(), value=float(v)) for ts, v in clean.items()
         ]
         return cls(name=name, unit=unit, source=source, labels=labels or {}, points=points)
 

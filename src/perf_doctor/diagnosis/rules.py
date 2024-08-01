@@ -64,10 +64,10 @@ Limitations
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from perf_doctor.config.models import AnalysisThresholds, ArchitectureContext, ArchitectureComponent
-from perf_doctor.diagnosis.archetypes import ComponentArchetype, archetype_for_kind
+from perf_doctor.config.models import AnalysisThresholds, ArchitectureComponent, ArchitectureContext
+from perf_doctor.diagnosis.archetypes import archetype_for_kind
 from perf_doctor.diagnosis.hypothesis import (
     AlternativeHypothesis,
     ConfidenceLevel,
@@ -105,7 +105,7 @@ def diagnose(
     architecture: ArchitectureContext,
     thresholds: AnalysisThresholds,
 ) -> DiagnosisResult:
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     plateau_detected = bool(evidence.items_by_category("throughput_plateau"))
     inflection_detected = bool(evidence.items_by_category("latency_inflection"))
     errors_detected = bool(evidence.items_by_category("increasing_errors"))
@@ -179,8 +179,8 @@ def _score_candidates(
                 component=component,
                 score=score,
                 used_categories=used,
-                direct_categories=direct,
-                missing_direct_categories=set(_DIRECT_CATEGORIES) - direct,
+                direct_categories={str(c) for c in direct},
+                missing_direct_categories=set(_DIRECT_CATEGORIES) - {str(c) for c in direct},
                 absent_elsewhere=absent_elsewhere,
             )
         )
@@ -289,7 +289,8 @@ def _inconclusive_hypothesis(
         AlternativeHypothesis(
             label=f"'{c.component.name}' may be involved but is under-evidenced",
             rationale=(
-                f"Direct evidence categories observed: {', '.join(sorted(c.direct_categories)) or 'none'} "
+                f"Direct evidence categories observed: "
+                f"{', '.join(sorted(c.direct_categories)) or 'none'} "
                 f"(score {c.score})."
             ),
             confidence="low",

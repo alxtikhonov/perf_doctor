@@ -45,7 +45,8 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import httpx
 
@@ -81,7 +82,7 @@ class PrometheusCollector(MetricsCollector):
         return MetricsDataset(metrics=metrics)
 
     def _collect_one(self, name: str, promql: str, start: datetime, end: datetime) -> TimeSeries:
-        params = {
+        params: dict[str, str | float] = {
             "query": promql,
             "start": start.timestamp(),
             "end": end.timestamp(),
@@ -102,7 +103,7 @@ class PrometheusCollector(MetricsCollector):
             f"Failed to fetch metric {name!r} ({promql!r}) from {self.base_url}: {last_error}"
         )
 
-    def _to_time_series(self, name: str, promql: str, payload: dict) -> TimeSeries:
+    def _to_time_series(self, name: str, promql: str, payload: dict[str, Any]) -> TimeSeries:
         if payload.get("status") != "success":
             raise MetricsCollectorError(
                 f"Prometheus returned non-success status for {name!r}: {payload}"
@@ -123,7 +124,7 @@ class PrometheusCollector(MetricsCollector):
                     continue  # Prometheus can return "NaN"/"+Inf" strings
 
         points = [
-            TimeSeriesPoint(timestamp=datetime.fromtimestamp(ts, tz=timezone.utc), value=v)
+            TimeSeriesPoint(timestamp=datetime.fromtimestamp(ts, tz=UTC), value=v)
             for ts, v in sorted(merged.items())
         ]
         return TimeSeries(

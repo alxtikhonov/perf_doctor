@@ -48,11 +48,11 @@ less specifically labeled.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from perf_doctor.analysis.engine import AnalysisResult
 from perf_doctor.config.models import ArchitectureContext
-from perf_doctor.evidence.model import EvidenceBundle, EvidenceItem
+from perf_doctor.evidence.model import EvidenceBundle, EvidenceCategory, EvidenceItem
 
 _QUEUE_KEYWORDS = ("lag", "queue", "depth", "backlog")
 _WAIT_KEYWORDS = ("wait",)
@@ -66,139 +66,147 @@ def build_evidence(
 ) -> EvidenceBundle:
     items: list[EvidenceItem] = []
 
-    for signal in analysis.plateau_signals:
-        if not signal.detected:
+    for plateau_signal in analysis.plateau_signals:
+        if not plateau_signal.detected:
             continue
+        growth_rate_pct = _pct(
+            plateau_signal.post_plateau_growth_rate, plateau_signal.baseline_growth_rate
+        )
         items.append(
             EvidenceItem(
                 category="throughput_plateau",
                 component=None,
-                metric=signal.metric,
+                metric=plateau_signal.metric,
                 description=(
-                    f"Throughput plateaued near {signal.plateau_throughput:.1f} rps "
-                    f"once load reached approximately {signal.plateau_load_level:.0f} "
+                    f"Throughput plateaued near {plateau_signal.plateau_throughput:.1f} rps "
+                    f"once load reached approximately {plateau_signal.plateau_load_level:.0f} "
                     f"({analysis.load_level_source}); growth rate dropped to "
-                    f"{_pct(signal.post_plateau_growth_rate, signal.baseline_growth_rate)} "
-                    "of its earlier rate."
+                    f"{growth_rate_pct} of its earlier rate."
                 ),
-                confidence=signal.confidence,
+                confidence=plateau_signal.confidence,
                 detail={
-                    "plateau_throughput": signal.plateau_throughput,
-                    "plateau_load_level": signal.plateau_load_level,
-                    "baseline_growth_rate": signal.baseline_growth_rate,
-                    "post_plateau_growth_rate": signal.post_plateau_growth_rate,
+                    "plateau_throughput": plateau_signal.plateau_throughput,
+                    "plateau_load_level": plateau_signal.plateau_load_level,
+                    "baseline_growth_rate": plateau_signal.baseline_growth_rate,
+                    "post_plateau_growth_rate": plateau_signal.post_plateau_growth_rate,
                 },
             )
         )
 
-    for signal in analysis.inflection_signals:
-        if not signal.detected:
+    for inflection_signal in analysis.inflection_signals:
+        if not inflection_signal.detected:
             continue
         items.append(
             EvidenceItem(
                 category="latency_inflection",
                 component=None,
-                metric=signal.metric,
+                metric=inflection_signal.metric,
                 description=(
-                    f"{signal.metric} inflected upward around load level "
-                    f"{signal.inflection_load_level:.0f}, rising from "
-                    f"~{signal.latency_before:.0f}ms to ~{signal.latency_after:.0f}ms."
+                    f"{inflection_signal.metric} inflected upward around load level "
+                    f"{inflection_signal.inflection_load_level:.0f}, rising from "
+                    f"~{inflection_signal.latency_before:.0f}ms to "
+                    f"~{inflection_signal.latency_after:.0f}ms."
                 ),
-                confidence=signal.confidence,
+                confidence=inflection_signal.confidence,
                 detail={
-                    "inflection_load_level": signal.inflection_load_level,
-                    "latency_before": signal.latency_before,
-                    "latency_after": signal.latency_after,
-                    "slope_ratio": signal.slope_ratio,
+                    "inflection_load_level": inflection_signal.inflection_load_level,
+                    "latency_before": inflection_signal.latency_before,
+                    "latency_after": inflection_signal.latency_after,
+                    "slope_ratio": inflection_signal.slope_ratio,
                 },
             )
         )
 
     saturated_components: set[str] = set()
-    for signal in analysis.saturation_signals:
-        component = architecture.component_for_metric(signal.metric) or signal.metric
-        if signal.detected:
+    for saturation_signal in analysis.saturation_signals:
+        component = (
+            architecture.component_for_metric(saturation_signal.metric) or saturation_signal.metric
+        )
+        if saturation_signal.detected:
             saturated_components.add(component)
             items.append(
                 EvidenceItem(
                     category="saturation",
                     component=component,
-                    metric=signal.metric,
+                    metric=saturation_signal.metric,
                     description=(
-                        f"{signal.metric} stayed at or above "
-                        f"{signal.threshold_ratio:.0%} of capacity for "
-                        f"{signal.saturated_fraction:.0%} of the observed window "
-                        f"(peak {signal.peak_ratio:.0%})."
+                        f"{saturation_signal.metric} stayed at or above "
+                        f"{saturation_signal.threshold_ratio:.0%} of capacity for "
+                        f"{saturation_signal.saturated_fraction:.0%} of the observed window "
+                        f"(peak {saturation_signal.peak_ratio:.0%})."
                     ),
-                    confidence=signal.confidence,
+                    confidence=saturation_signal.confidence,
                     detail={
-                        "saturated_fraction": signal.saturated_fraction,
-                        "peak_ratio": signal.peak_ratio,
-                        "threshold_ratio": signal.threshold_ratio,
+                        "saturated_fraction": saturation_signal.saturated_fraction,
+                        "peak_ratio": saturation_signal.peak_ratio,
+                        "threshold_ratio": saturation_signal.threshold_ratio,
                     },
                 )
             )
-        elif signal.note is None:
+        elif saturation_signal.note is None:
             items.append(
                 EvidenceItem(
                     category="absence_of_saturation",
                     component=component,
-                    metric=signal.metric,
+                    metric=saturation_signal.metric,
                     description=(
-                        f"{signal.metric} did not show sustained saturation "
-                        f"(peak {signal.peak_ratio:.0%}, saturated for "
-                        f"{signal.saturated_fraction:.0%} of the window)."
+                        f"{saturation_signal.metric} did not show sustained saturation "
+                        f"(peak {saturation_signal.peak_ratio:.0%}, saturated for "
+                        f"{saturation_signal.saturated_fraction:.0%} of the window)."
                     ),
-                    confidence=1.0 - signal.saturated_fraction,
+                    confidence=1.0 - saturation_signal.saturated_fraction,
                     detail={
-                        "saturated_fraction": signal.saturated_fraction,
-                        "peak_ratio": signal.peak_ratio,
+                        "saturated_fraction": saturation_signal.saturated_fraction,
+                        "peak_ratio": saturation_signal.peak_ratio,
                     },
                 )
             )
 
-    for signal in analysis.trend_signals:
-        if not signal.detected:
+    for trend_signal in analysis.trend_signals:
+        if not trend_signal.detected:
             continue
-        component = architecture.component_for_metric(signal.metric)
-        category = _classify_trend(signal.metric)
+        trend_component = architecture.component_for_metric(trend_signal.metric)
+        trend_category = _classify_trend(trend_signal.metric)
         items.append(
             EvidenceItem(
-                category=category,
-                component=component,
-                metric=signal.metric,
+                category=trend_category,
+                component=trend_component,
+                metric=trend_signal.metric,
                 description=(
-                    f"{signal.metric} showed a statistically significant "
-                    f"{signal.direction} trend over the window "
-                    f"(relative change ~{signal.relative_slope:.0%}, p={signal.p_value:.3g})."
+                    f"{trend_signal.metric} showed a statistically significant "
+                    f"{trend_signal.direction} trend over the window "
+                    f"(relative change ~{trend_signal.relative_slope:.0%}, "
+                    f"p={trend_signal.p_value:.3g})."
                 ),
-                confidence=signal.confidence,
+                confidence=trend_signal.confidence,
                 detail={
-                    "slope": signal.slope,
-                    "relative_slope": signal.relative_slope,
-                    "p_value": signal.p_value,
+                    "slope": trend_signal.slope,
+                    "relative_slope": trend_signal.relative_slope,
+                    "p_value": trend_signal.p_value,
                 },
             )
         )
 
-    for signal in analysis.correlation_signals:
-        if not signal.detected:
+    for correlation_signal in analysis.correlation_signals:
+        if not correlation_signal.detected:
             continue
-        component = architecture.component_for_metric(signal.x_metric)
+        correlation_component = architecture.component_for_metric(correlation_signal.x_metric)
         items.append(
             EvidenceItem(
                 category="strong_correlation",
-                component=component,
-                metric=signal.x_metric,
+                component=correlation_component,
+                metric=correlation_signal.x_metric,
                 description=(
-                    f"{signal.x_metric} correlates strongly with {signal.y_metric} "
-                    f"(Pearson r={signal.pearson_r:.2f}, Spearman rho={signal.spearman_r:.2f})."
+                    f"{correlation_signal.x_metric} correlates strongly with "
+                    f"{correlation_signal.y_metric} "
+                    f"(Pearson r={correlation_signal.pearson_r:.2f}, "
+                    f"Spearman rho={correlation_signal.spearman_r:.2f})."
                 ),
-                confidence=signal.confidence,
+                confidence=correlation_signal.confidence,
                 detail={
-                    "pearson_r": signal.pearson_r,
-                    "spearman_r": signal.spearman_r,
-                    "y_metric": signal.y_metric,
+                    "pearson_r": correlation_signal.pearson_r,
+                    "spearman_r": correlation_signal.spearman_r,
+                    "y_metric": correlation_signal.y_metric,
                 },
             )
         )
@@ -208,7 +216,7 @@ def build_evidence(
     ]
 
     return EvidenceBundle(
-        generated_at=datetime.now(tz=timezone.utc),
+        generated_at=datetime.now(tz=UTC),
         load_level_source=analysis.load_level_source,
         window_start=window_start,
         window_end=window_end,
@@ -217,7 +225,7 @@ def build_evidence(
     )
 
 
-def _classify_trend(metric_name: str) -> str:
+def _classify_trend(metric_name: str) -> EvidenceCategory:
     lower = metric_name.lower()
     if lower == "error_rate":
         return "increasing_errors"
