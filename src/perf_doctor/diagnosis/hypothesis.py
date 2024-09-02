@@ -88,4 +88,11 @@ class DiagnosisResult(BaseModel):
 
     @property
     def is_inconclusive(self) -> bool:
-        return len(self.hypotheses) == 0
+        """True when the engine could not attribute a bottleneck to any
+        specific component. The rule engine always returns at least one
+        hypothesis (never an empty list) -- the fallback "insufficient
+        evidence" hypothesis is recognizable by having no ``component``,
+        which is otherwise always set on a rule-engine hypothesis."""
+        if not self.hypotheses:
+            return True
+        return len(self.hypotheses) == 1 and self.hypotheses[0].component is None
