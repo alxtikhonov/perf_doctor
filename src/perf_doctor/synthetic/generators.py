@@ -224,7 +224,7 @@ def generate_kafka_consumer_saturation(seed: int = 1003, n_points: int = 90) -> 
     latency = np.where(load < 110, 25 + load * 0.1, 25 + 110 * 0.1 + (load - 110) * 1.1)
     latency += rng.normal(0, 2.5, n_points)
 
-    consumer_lag = np.where(load < 110, load * 0.3, load * 0.3 + (load - 110) ** 1.6 * 0.5)
+    consumer_lag = np.where(load < 110, load * 0.3, load * 0.3 + np.clip(load - 110, 0, None) ** 1.6 * 0.5)
     consumer_lag = np.clip(consumer_lag + rng.normal(0, 5, n_points), 0, None)
 
     api_cpu = 0.2 + load / load.max() * 0.25 + rng.normal(0, 0.02, n_points)
