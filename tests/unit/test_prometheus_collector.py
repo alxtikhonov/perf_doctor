@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -33,12 +33,12 @@ def test_single_series_query() -> None:
     )
     dataset = collector.collect(
         {"cpu": "avg(cpu)"},
-        datetime(2024, 1, 1, tzinfo=timezone.utc),
-        datetime(2024, 1, 1, 1, tzinfo=timezone.utc),
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, 1, tzinfo=UTC),
     )
     series = dataset["cpu"].to_pandas()
     assert list(series.values) == [1.5, 2.5]
-    assert series.index[0] == datetime(2024, 1, 1, tzinfo=timezone.utc)
+    assert series.index[0] == datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def test_multi_series_merged_by_sum() -> None:
@@ -62,8 +62,8 @@ def test_multi_series_merged_by_sum() -> None:
     )
     dataset = collector.collect(
         {"connections": "connections_active"},
-        datetime(2024, 1, 1, tzinfo=timezone.utc),
-        datetime(2024, 1, 1, 1, tzinfo=timezone.utc),
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, 1, tzinfo=UTC),
     )
     series = dataset["connections"].to_pandas()
     assert series.iloc[0] == 3.0
@@ -80,8 +80,8 @@ def test_empty_result_returns_empty_series() -> None:
     )
     dataset = collector.collect(
         {"missing": "nonexistent_metric"},
-        datetime(2024, 1, 1, tzinfo=timezone.utc),
-        datetime(2024, 1, 1, 1, tzinfo=timezone.utc),
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, 1, tzinfo=UTC),
     )
     assert dataset["missing"].is_empty
 
@@ -96,6 +96,6 @@ def test_http_error_raises_collector_error() -> None:
     with pytest.raises(MetricsCollectorError):
         collector.collect(
             {"cpu": "avg(cpu)"},
-            datetime(2024, 1, 1, tzinfo=timezone.utc),
-            datetime(2024, 1, 1, 1, tzinfo=timezone.utc),
+            datetime(2024, 1, 1, tzinfo=UTC),
+            datetime(2024, 1, 1, 1, tzinfo=UTC),
         )

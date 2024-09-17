@@ -50,15 +50,15 @@ realistic magnitudes for any particular real system.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
 
 from perf_doctor.config.models import ArchitectureComponent, ArchitectureContext
-from perf_doctor.timeseries.model import MetricsDataset, TimeSeries, WorkloadDataset
+from perf_doctor.timeseries.model import MetricsDataset, SourceKind, TimeSeries, WorkloadDataset
 
-_START = datetime(2024, 1, 1, tzinfo=timezone.utc)
+_START = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 @dataclass
@@ -74,7 +74,9 @@ def _index(n: int, step_seconds: int = 10, start: datetime = _START) -> pd.Datet
     return pd.date_range(start=start, periods=n, freq=f"{step_seconds}s", tz="UTC")
 
 
-def _ts(idx: pd.DatetimeIndex, values: np.ndarray, name: str, unit: str, source: str) -> TimeSeries:
+def _ts(
+    idx: pd.DatetimeIndex, values: np.ndarray, name: str, unit: str, source: SourceKind
+) -> TimeSeries:
     series = pd.Series(values, index=idx, name=name)
     return TimeSeries.from_pandas(series, name=name, unit=unit, source=source)
 
@@ -95,7 +97,7 @@ def generate_db_pool_exhaustion(seed: int = 1001, n_points: int = 90) -> Synthet
     latency = np.where(load < 130, 35 + load * 0.15, 35 + 130 * 0.15 + (load - 130) * 1.8)
     latency += rng.normal(0, 2.0, n_points)
 
-    pool_active = np.where(load < 120, load * 0.4, np.minimum(pool_capacity, 48 + (load - 120) * 0.02))
+    pool_active = pool_capacity * (1 - 0.9 * np.exp(-load / 40))
     pool_active += rng.normal(0, 0.5, n_points)
     pool_active = np.clip(pool_active, 0, pool_capacity)
 
@@ -165,7 +167,7 @@ def generate_cpu_saturation(seed: int = 1002, n_points: int = 90) -> SyntheticSc
     latency = np.where(load < 140, 30 + load * 0.12, 30 + 140 * 0.12 + (load - 140) * 1.6)
     latency += rng.normal(0, 2.0, n_points)
 
-    cpu_util = np.where(load < 140, 0.2 + (load / 140) * 0.55, np.minimum(0.97, 0.75 + (load - 140) * 0.002))
+    cpu_util = 0.95 - 0.7 * np.exp(-load / 35)
     cpu_util += rng.normal(0, 0.01, n_points)
     cpu_util = np.clip(cpu_util, 0.1, 0.99)
 
@@ -224,7 +226,9 @@ def generate_kafka_consumer_saturation(seed: int = 1003, n_points: int = 90) -> 
     latency = np.where(load < 110, 25 + load * 0.1, 25 + 110 * 0.1 + (load - 110) * 1.1)
     latency += rng.normal(0, 2.5, n_points)
 
-    consumer_lag = np.where(load < 110, load * 0.3, load * 0.3 + np.clip(load - 110, 0, None) ** 1.6 * 0.5)
+    consumer_lag = np.where(
+        load < 110, load * 0.3, load * 0.3 + np.clip(load - 110, 0, None) ** 1.6 * 0.5
+    )
     consumer_lag = np.clip(consumer_lag + rng.normal(0, 5, n_points), 0, None)
 
     api_cpu = 0.2 + load / load.max() * 0.25 + rng.normal(0, 0.02, n_points)
@@ -241,7 +245,9 @@ def generate_kafka_consumer_saturation(seed: int = 1003, n_points: int = 90) -> 
     )
     metrics = MetricsDataset(
         metrics={
-            "kafka_consumer_lag": _ts(idx, consumer_lag, "kafka_consumer_lag", "count", "prometheus"),
+            "kafka_consumer_lag": _ts(
+                idx, consumer_lag, "kafka_consumer_lag", "count", "prometheus"
+            ),
             "cpu_utilization": _ts(idx, api_cpu, "cpu_utilization", "ratio", "prometheus"),
         }
     )
@@ -331,7 +337,10 @@ def generate_slow_downstream_dependency(seed: int = 1004, n_points: int = 90) ->
     )
     return SyntheticScenario(
         name="slow_downstream_dependency",
-        description="A downstream payments dependency slows down under load and blocks the checkout service.",
+        description=(
+            "A downstream payments dependency slows down under load and blocks the "
+            "checkout service."
+        ),
         workload=workload,
         metrics=metrics,
         architecture=architecture,
@@ -368,15 +377,22 @@ def generate_inconclusive(seed: int = 1005, n_points: int = 90) -> SyntheticScen
     )
     architecture = ArchitectureContext(
         components=[
-            ArchitectureComponent(name="checkout_service", kind="application", metrics=["cpu_utilization"]),
             ArchitectureComponent(
-                name="db_pool", kind="connection_pool", metrics=["db_pool_active_connections"], capacity=50
+                name="checkout_service", kind="application", metrics=["cpu_utilization"]
+            ),
+            ArchitectureComponent(
+                name="db_pool",
+                kind="connection_pool",
+                metrics=["db_pool_active_connections"],
+                capacity=50,
             ),
         ]
     )
     return SyntheticScenario(
         name="inconclusive",
-        description="Throughput scales cleanly across the tested range; no bottleneck signature present.",
+        description=(
+            "Throughput scales cleanly across the tested range; no bottleneck signature present."
+        ),
         workload=workload,
         metrics=metrics,
         architecture=architecture,

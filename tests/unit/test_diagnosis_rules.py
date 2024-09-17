@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from perf_doctor.config.models import AnalysisThresholds, ArchitectureComponent, ArchitectureContext
 from perf_doctor.diagnosis.rules import diagnose
 from perf_doctor.evidence.model import EvidenceBundle, EvidenceItem
 
 
-def _bundle(items: list[EvidenceItem], components_without_saturation: list[str] | None = None) -> EvidenceBundle:
-    now = datetime(2024, 1, 1, tzinfo=timezone.utc)
+def _bundle(
+    items: list[EvidenceItem], components_without_saturation: list[str] | None = None
+) -> EvidenceBundle:
+    now = datetime(2024, 1, 1, tzinfo=UTC)
     return EvidenceBundle(
         generated_at=now,
         load_level_source="active_users",
@@ -22,7 +24,8 @@ def _bundle(items: list[EvidenceItem], components_without_saturation: list[str] 
 def _architecture(*names_and_kinds: tuple[str, str]) -> ArchitectureContext:
     return ArchitectureContext(
         components=[
-            ArchitectureComponent(name=n, kind=k, metrics=[f"{n}_metric"]) for n, k in names_and_kinds
+            ArchitectureComponent(name=n, kind=k, metrics=[f"{n}_metric"])
+            for n, k in names_and_kinds
         ]
     )
 
@@ -33,16 +36,25 @@ def test_db_pool_exhaustion_promoted_with_enough_signals() -> None:
         EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
         EvidenceItem(category="latency_inflection", confidence=0.9, description="d"),
         EvidenceItem(
-            category="saturation", component="db_pool", metric="db_pool_active_connections",
-            confidence=0.9, description="d",
+            category="saturation",
+            component="db_pool",
+            metric="db_pool_active_connections",
+            confidence=0.9,
+            description="d",
         ),
         EvidenceItem(
-            category="wait_time_growth", component="db_pool", metric="db_pool_wait_ms",
-            confidence=0.8, description="d",
+            category="wait_time_growth",
+            component="db_pool",
+            metric="db_pool_wait_ms",
+            confidence=0.8,
+            description="d",
         ),
         EvidenceItem(
-            category="strong_correlation", component="db_pool", metric="db_pool_wait_ms",
-            confidence=0.8, description="d",
+            category="strong_correlation",
+            component="db_pool",
+            metric="db_pool_wait_ms",
+            confidence=0.8,
+            description="d",
         ),
     ]
     bundle = _bundle(items, components_without_saturation=["app_service"])
@@ -61,8 +73,11 @@ def test_cpu_saturation_promoted() -> None:
         EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
         EvidenceItem(category="latency_inflection", confidence=0.9, description="d"),
         EvidenceItem(
-            category="saturation", component="app_service", metric="cpu_utilization",
-            confidence=0.9, description="d",
+            category="saturation",
+            component="app_service",
+            metric="cpu_utilization",
+            confidence=0.9,
+            description="d",
         ),
     ]
     bundle = _bundle(items)
@@ -77,12 +92,18 @@ def test_kafka_consumer_saturation_promoted() -> None:
     items = [
         EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
         EvidenceItem(
-            category="queue_growth", component="order_consumer", metric="kafka_consumer_lag",
-            confidence=0.9, description="d",
+            category="queue_growth",
+            component="order_consumer",
+            metric="kafka_consumer_lag",
+            confidence=0.9,
+            description="d",
         ),
         EvidenceItem(
-            category="strong_correlation", component="order_consumer", metric="kafka_consumer_lag",
-            confidence=0.7, description="d",
+            category="strong_correlation",
+            component="order_consumer",
+            metric="kafka_consumer_lag",
+            confidence=0.7,
+            description="d",
         ),
     ]
     bundle = _bundle(items)
@@ -93,17 +114,25 @@ def test_kafka_consumer_saturation_promoted() -> None:
 
 
 def test_slow_downstream_dependency_promoted() -> None:
-    architecture = _architecture(("payments_api", "downstream_dependency"), ("checkout_service", "application"))
+    architecture = _architecture(
+        ("payments_api", "downstream_dependency"), ("checkout_service", "application")
+    )
     items = [
         EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
         EvidenceItem(category="latency_inflection", confidence=0.9, description="d"),
         EvidenceItem(
-            category="wait_time_growth", component="payments_api", metric="payments_api_wait_ms",
-            confidence=0.85, description="d",
+            category="wait_time_growth",
+            component="payments_api",
+            metric="payments_api_wait_ms",
+            confidence=0.85,
+            description="d",
         ),
         EvidenceItem(
-            category="strong_correlation", component="payments_api", metric="payments_api_wait_ms",
-            confidence=0.8, description="d",
+            category="strong_correlation",
+            component="payments_api",
+            metric="payments_api_wait_ms",
+            confidence=0.8,
+            description="d",
         ),
     ]
     bundle = _bundle(items, components_without_saturation=["checkout_service"])
@@ -118,8 +147,11 @@ def test_saturation_alone_is_not_promoted() -> None:
     architecture = _architecture(("db_pool", "connection_pool"))
     items = [
         EvidenceItem(
-            category="saturation", component="db_pool", metric="db_pool_active_connections",
-            confidence=0.9, description="d",
+            category="saturation",
+            component="db_pool",
+            metric="db_pool_active_connections",
+            confidence=0.9,
+            description="d",
         ),
     ]
     bundle = _bundle(items)
@@ -142,8 +174,11 @@ def test_every_hypothesis_has_a_recommended_experiment_with_required_fields() ->
         EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
         EvidenceItem(category="latency_inflection", confidence=0.9, description="d"),
         EvidenceItem(
-            category="saturation", component="app_service", metric="cpu_utilization",
-            confidence=0.9, description="d",
+            category="saturation",
+            component="app_service",
+            metric="cpu_utilization",
+            confidence=0.9,
+            description="d",
         ),
     ]
     result = diagnose(_bundle(items), architecture, AnalysisThresholds())

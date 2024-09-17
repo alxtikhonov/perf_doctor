@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -34,7 +34,7 @@ def _workload(start: datetime) -> WorkloadDataset:
 
 
 def test_normalize_aligns_workload_and_metrics() -> None:
-    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    start = datetime(2024, 1, 1, tzinfo=UTC)
     workload = _workload(start)
     metrics = MetricsDataset(
         metrics={
@@ -53,7 +53,7 @@ def test_normalize_aligns_workload_and_metrics() -> None:
 
 
 def test_normalize_without_metrics() -> None:
-    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    start = datetime(2024, 1, 1, tzinfo=UTC)
     workload = _workload(start)
     result = normalize(workload, None, frequency_seconds=5)
     assert result.metrics.empty
@@ -61,7 +61,7 @@ def test_normalize_without_metrics() -> None:
 
 
 def test_normalize_raises_on_non_overlapping_windows() -> None:
-    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    start = datetime(2024, 1, 1, tzinfo=UTC)
     workload = _workload(start)
     far_future = start + timedelta(days=30)
     metrics = MetricsDataset(
