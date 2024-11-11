@@ -81,7 +81,7 @@ class OpenAICompatibleProvider(AIProvider):
         messages = build_messages(request)
         last_error: str | None = None
 
-        for attempt in range(_MAX_ATTEMPTS):
+        for _attempt in range(_MAX_ATTEMPTS):
             if last_error is not None:
                 messages = [
                     *messages,

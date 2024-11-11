@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from perf_doctor.ai.null_provider import NullAIProvider
 from perf_doctor.ai.schema import AIAnalysisRequest
@@ -10,7 +10,7 @@ from perf_doctor.evidence.model import EvidenceBundle
 
 
 def _deterministic_diagnosis() -> DiagnosisResult:
-    now = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2024, 1, 1, tzinfo=UTC)
     hypothesis = Hypothesis(
         generated_at=now,
         component="db_pool",
@@ -27,7 +27,7 @@ def _deterministic_diagnosis() -> DiagnosisResult:
 
 
 def test_null_provider_passes_through_deterministic_primary() -> None:
-    now = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2024, 1, 1, tzinfo=UTC)
     diagnosis = _deterministic_diagnosis()
     request = AIAnalysisRequest(
         evidence=EvidenceBundle(

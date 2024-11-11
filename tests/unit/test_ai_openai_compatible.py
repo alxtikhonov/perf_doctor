@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -13,7 +13,7 @@ from perf_doctor.config.models import ArchitectureComponent, ArchitectureContext
 from perf_doctor.diagnosis.hypothesis import DiagnosisResult, Hypothesis, RecommendedExperiment
 from perf_doctor.evidence.model import EvidenceBundle, EvidenceItem
 
-_NOW = datetime(2024, 1, 1, tzinfo=timezone.utc)
+_NOW = datetime(2024, 1, 1, tzinfo=UTC)
 
 
 def _architecture() -> ArchitectureContext:
@@ -31,7 +31,11 @@ def _evidence() -> EvidenceBundle:
         items=[
             EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
             EvidenceItem(
-                category="saturation", component="db_pool", metric="m", confidence=0.9, description="d"
+                category="saturation",
+                component="db_pool",
+                metric="m",
+                confidence=0.9,
+                description="d",
             ),
         ],
     )
@@ -88,7 +92,8 @@ def test_valid_response_is_accepted() -> None:
         return httpx.Response(200, json=_chat_response(json.dumps(_VALID_PAYLOAD)))
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     result = provider.generate_hypothesis(_request())
@@ -104,7 +109,8 @@ def test_strips_markdown_code_fences() -> None:
         return httpx.Response(200, json=_chat_response(fenced))
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     result = provider.generate_hypothesis(_request())
@@ -121,7 +127,8 @@ def test_retries_once_on_invalid_json_then_succeeds() -> None:
         return httpx.Response(200, json=_chat_response(json.dumps(_VALID_PAYLOAD)))
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     result = provider.generate_hypothesis(_request())
@@ -134,7 +141,8 @@ def test_raises_after_exhausting_retries_on_persistent_invalid_output() -> None:
         return httpx.Response(200, json=_chat_response("still not json"))
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     with pytest.raises(AIProviderError):
@@ -148,7 +156,8 @@ def test_raises_on_ungrounded_component_after_retries() -> None:
         return httpx.Response(200, json=_chat_response(json.dumps(ungrounded_payload)))
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     with pytest.raises(AIProviderError, match="made_up_component"):
@@ -160,7 +169,8 @@ def test_http_error_raises_provider_error() -> None:
         return httpx.Response(500, json={"error": "boom"})
 
     provider = OpenAICompatibleProvider(
-        base_url="http://ai.local", model="test-model",
+        base_url="http://ai.local",
+        model="test-model",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     with pytest.raises(AIProviderError):

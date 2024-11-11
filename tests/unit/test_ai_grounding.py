@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -21,7 +21,7 @@ def _experiment() -> RecommendedExperiment:
 
 
 def _bundle(items, components_without_saturation=None) -> EvidenceBundle:
-    now = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2024, 1, 1, tzinfo=UTC)
     return EvidenceBundle(
         generated_at=now,
         load_level_source="active_users",
@@ -35,8 +35,12 @@ def _bundle(items, components_without_saturation=None) -> EvidenceBundle:
 def _architecture() -> ArchitectureContext:
     return ArchitectureContext(
         components=[
-            ArchitectureComponent(name="db_pool", kind="connection_pool", metrics=["db_pool_active_connections"]),
-            ArchitectureComponent(name="app_service", kind="application", metrics=["cpu_utilization"]),
+            ArchitectureComponent(
+                name="db_pool", kind="connection_pool", metrics=["db_pool_active_connections"]
+            ),
+            ArchitectureComponent(
+                name="app_service", kind="application", metrics=["cpu_utilization"]
+            ),
         ]
     )
 
@@ -46,8 +50,11 @@ def test_valid_payload_passes() -> None:
         [
             EvidenceItem(category="throughput_plateau", confidence=0.9, description="d"),
             EvidenceItem(
-                category="saturation", component="db_pool", metric="db_pool_active_connections",
-                confidence=0.9, description="d",
+                category="saturation",
+                component="db_pool",
+                metric="db_pool_active_connections",
+                confidence=0.9,
+                description="d",
             ),
         ]
     )
@@ -96,8 +103,11 @@ def test_rejects_saturation_claim_for_wrong_component() -> None:
     evidence = _bundle(
         [
             EvidenceItem(
-                category="saturation", component="app_service", metric="cpu_utilization",
-                confidence=0.9, description="d",
+                category="saturation",
+                component="app_service",
+                metric="cpu_utilization",
+                confidence=0.9,
+                description="d",
             ),
         ]
     )
@@ -130,7 +140,9 @@ def test_rejects_fabricated_absence_of_saturation() -> None:
 
 
 def test_null_component_is_always_allowed() -> None:
-    evidence = _bundle([EvidenceItem(category="throughput_plateau", confidence=0.9, description="d")])
+    evidence = _bundle(
+        [EvidenceItem(category="throughput_plateau", confidence=0.9, description="d")]
+    )
     payload = AIHypothesisPayload(
         component=None,
         primary_hypothesis="x",
