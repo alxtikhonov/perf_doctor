@@ -18,8 +18,10 @@ An :class:`~perf_doctor.ai.provider.AIProvider` instance.
 
 Algorithm
 ---------
-- ``enabled=False`` or ``provider="null"`` -> :class:`~perf_doctor.ai.null_provider.NullAIProvider`.
-- ``provider="openai_compatible"`` -> :class:`~perf_doctor.ai.openai_compatible.OpenAICompatibleProvider`,
+- ``enabled=False`` or ``provider="null"`` ->
+  :class:`~perf_doctor.ai.null_provider.NullAIProvider`.
+- ``provider="openai_compatible"`` ->
+  :class:`~perf_doctor.ai.openai_compatible.OpenAICompatibleProvider`,
   reading the API key from the environment variable named in
   ``api_key_env`` (if any is set at all -- some self-hosted backends don't
   require one).
