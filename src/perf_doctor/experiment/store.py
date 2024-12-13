@@ -74,7 +74,9 @@ class ExperimentStore:
             "evidence": experiment.evidence.model_dump(mode="json"),
             "diagnosis": experiment.diagnosis.model_dump(mode="json"),
             "ai_hypothesis": (
-                experiment.ai_hypothesis.model_dump(mode="json") if experiment.ai_hypothesis else None
+                experiment.ai_hypothesis.model_dump(mode="json")
+                if experiment.ai_hypothesis
+                else None
             ),
         }
         (exp_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -91,10 +93,14 @@ class ExperimentStore:
         manifest_path = exp_dir / "manifest.json"
         dataset_path = exp_dir / "dataset.json"
         if not manifest_path.exists():
-            raise ExperimentNotFoundError(f"No experiment found with id {experiment_id!r} in {self.base_dir}")
+            raise ExperimentNotFoundError(
+                f"No experiment found with id {experiment_id!r} in {self.base_dir}"
+            )
 
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        dataset = json.loads(dataset_path.read_text(encoding="utf-8")) if dataset_path.exists() else {}
+        dataset = (
+            json.loads(dataset_path.read_text(encoding="utf-8")) if dataset_path.exists() else {}
+        )
         report_path = exp_dir / "report.md"
         report_markdown = report_path.read_text(encoding="utf-8") if report_path.exists() else None
 
@@ -109,7 +115,7 @@ class ExperimentStore:
         )
 
     def list(self) -> list[ExperimentSummary]:
-        summaries = []
+        summaries: list[ExperimentSummary] = []
         if not self.base_dir.exists():
             return summaries
         for child in sorted(self.base_dir.iterdir()):
@@ -124,7 +130,9 @@ class ExperimentStore:
         return sorted(summaries, key=lambda s: s.created_at, reverse=True)
 
 
-def generate_experiment_id(project_name: str, label: str | None, created_at: datetime | None = None) -> str:
+def generate_experiment_id(
+    project_name: str, label: str | None, created_at: datetime | None = None
+) -> str:
     created_at = created_at or datetime.now(tz=UTC)
     timestamp = created_at.strftime("%Y%m%dT%H%M%S")
     slug_source = label or project_name

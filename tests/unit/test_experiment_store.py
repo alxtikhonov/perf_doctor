@@ -1,14 +1,18 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
+import pytest
 
 from perf_doctor.config.models import AppConfig, LoadTestSourceConfig
 from perf_doctor.experiment.model import Experiment, ExperimentMetadata
-from perf_doctor.experiment.store import ExperimentNotFoundError, ExperimentStore, generate_experiment_id
+from perf_doctor.experiment.store import (
+    ExperimentNotFoundError,
+    ExperimentStore,
+    generate_experiment_id,
+)
 from perf_doctor.pipeline import run_deterministic_pipeline
 from perf_doctor.synthetic.generators import generate_db_pool_exhaustion
-
-import pytest
 
 
 def _build_experiment(exp_id: str, label: str = "baseline") -> Experiment:
@@ -23,7 +27,7 @@ def _build_experiment(exp_id: str, label: str = "baseline") -> Experiment:
         metadata=ExperimentMetadata(
             id=exp_id,
             project_name="checkout",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             label=label,
             load_test_format="locust_csv",
         ),
@@ -36,7 +40,7 @@ def _build_experiment(exp_id: str, label: str = "baseline") -> Experiment:
 
 
 def test_generate_experiment_id_is_slugified() -> None:
-    created = datetime(2024, 3, 1, 10, 30, 0, tzinfo=timezone.utc)
+    created = datetime(2024, 3, 1, 10, 30, 0, tzinfo=UTC)
     exp_id = generate_experiment_id("Checkout Service!!", "Baseline Run #1", created_at=created)
     assert exp_id.startswith("20240301T103000-")
     assert " " not in exp_id
