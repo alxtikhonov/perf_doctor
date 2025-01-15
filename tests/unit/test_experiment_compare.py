@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from perf_doctor.config.models import AppConfig, LoadTestSourceConfig
 from perf_doctor.experiment.compare import compare_experiments
 from perf_doctor.experiment.model import Experiment, ExperimentMetadata
 from perf_doctor.pipeline import run_deterministic_pipeline
-from perf_doctor.synthetic.generators import generate_db_pool_exhaustion, generate_cpu_saturation
+from perf_doctor.synthetic.generators import generate_cpu_saturation, generate_db_pool_exhaustion
 
 
 def _experiment_from_scenario(scenario, exp_id: str, label: str) -> Experiment:
@@ -20,7 +20,7 @@ def _experiment_from_scenario(scenario, exp_id: str, label: str) -> Experiment:
         metadata=ExperimentMetadata(
             id=exp_id,
             project_name="checkout",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             label=label,
             load_test_format="locust_csv",
         ),
@@ -51,27 +51,25 @@ def test_different_bottleneck_emerged() -> None:
 
 
 def test_validated_when_throughput_improves_and_signature_disappears() -> None:
-    baseline = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "baseline", "baseline")
+    from perf_doctor.synthetic.generators import SyntheticScenario, generate_inconclusive
+
+    baseline = _experiment_from_scenario(
+        generate_db_pool_exhaustion(seed=1), "baseline", "baseline"
+    )
 
     # Simulate "after increasing pool size": reuse the inconclusive-style
-    # scenario (no saturation anywhere, clean linear scaling) but keep the
-    # same architecture/component naming as the baseline so the comparison
-    # is evaluating the same component.
-    from perf_doctor.synthetic.generators import generate_inconclusive
-
-    optimized_scenario = generate_inconclusive(seed=2)
-    optimized_scenario.architecture = baseline.metadata and None or optimized_scenario.architecture
-    candidate = _experiment_from_scenario(
-        type(optimized_scenario)(
-            name=optimized_scenario.name,
-            description=optimized_scenario.description,
-            workload=optimized_scenario.workload,
-            metrics=optimized_scenario.metrics,
-            architecture=generate_db_pool_exhaustion(seed=1).architecture,
-        ),
-        "candidate",
-        "candidate",
+    # generator (clean linear scaling, no saturation anywhere) but keep the
+    # baseline's own architecture/component naming, so the comparison is
+    # evaluating the same declared component.
+    healthy = generate_inconclusive(seed=2)
+    optimized_scenario = SyntheticScenario(
+        name=healthy.name,
+        description=healthy.description,
+        workload=healthy.workload,
+        metrics=healthy.metrics,
+        architecture=generate_db_pool_exhaustion(seed=1).architecture,
     )
+    candidate = _experiment_from_scenario(optimized_scenario, "candidate", "candidate")
 
     # Boost candidate throughput synthetically to simulate a real fix.
     for point in candidate.normalized_dataset["workload"]["throughput_rps"]:
@@ -86,8 +84,12 @@ def test_validated_when_throughput_improves_and_signature_disappears() -> None:
 
 
 def test_throughput_and_latency_deltas_are_computed() -> None:
-    baseline = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "baseline", "baseline")
-    candidate = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "candidate", "candidate")
+    baseline = _experiment_from_scenario(
+        generate_db_pool_exhaustion(seed=1), "baseline", "baseline"
+    )
+    candidate = _experiment_from_scenario(
+        generate_db_pool_exhaustion(seed=1), "candidate", "candidate"
+    )
     result = compare_experiments(baseline, candidate)
     # Identical scenario/seed -> deltas should be ~0
     assert result.throughput_delta_pct is not None

@@ -131,7 +131,7 @@ def compare_experiments(
         and candidate_primary.component != component
     )
 
-    if different_component:
+    if different_component and candidate_primary is not None:
         outcome: ComparisonOutcome = "different_bottleneck_emerged"
         summary = (
             f"'{component}' no longer shows as the primary bottleneck; the candidate run's "
@@ -191,17 +191,17 @@ def _mean_delta_pct(baseline: Experiment, candidate: Experiment, column: str) ->
     candidate_mean = _mean_of_column(candidate, column)
     if baseline_mean is None or candidate_mean is None or baseline_mean == 0:
         return None
-    return (candidate_mean - baseline_mean) / abs(baseline_mean) * 100.0
+    return float((candidate_mean - baseline_mean) / abs(baseline_mean) * 100.0)
 
 
 def _mean_of_column(experiment: Experiment, column: str) -> float | None:
     points = experiment.normalized_dataset.get("workload", {}).get(column)
     if not points:
         return None
-    values = [p["v"] for p in points if p.get("v") is not None]
+    values: list[float] = [p["v"] for p in points if p.get("v") is not None]
     if not values:
         return None
-    return sum(values) / len(values)
+    return float(sum(values) / len(values))
 
 
 def _fmt_pct(value: float | None) -> str:
