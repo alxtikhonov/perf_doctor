@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from perf_doctor.config.models import AppConfig, LoadTestSourceConfig
 from perf_doctor.experiment.model import Experiment, ExperimentMetadata
 from perf_doctor.pipeline import run_deterministic_pipeline
 from perf_doctor.report.markdown import render_report, render_report_for_experiment
 from perf_doctor.synthetic.generators import generate_db_pool_exhaustion, generate_inconclusive
-
-from datetime import datetime, timezone
 
 
 def _experiment_for(scenario, ai_hypothesis=None) -> Experiment:
@@ -20,7 +20,7 @@ def _experiment_for(scenario, ai_hypothesis=None) -> Experiment:
         metadata=ExperimentMetadata(
             id="20240101T000000-baseline",
             project_name="checkout",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             label="baseline",
             load_test_format="locust_csv",
             ai_enabled=ai_hypothesis is not None,
@@ -71,7 +71,7 @@ def test_report_shows_ai_comparison_when_ai_used() -> None:
 def test_render_report_handles_missing_hypothesis_gracefully() -> None:
     from perf_doctor.evidence.model import EvidenceBundle
 
-    now = __import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+    now = datetime.now(UTC)
     evidence = EvidenceBundle(
         generated_at=now, load_level_source="active_users", window_start=now, window_end=now
     )

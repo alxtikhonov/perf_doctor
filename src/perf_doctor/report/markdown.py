@@ -53,9 +53,13 @@ def render_report(
     lines.append(f"# perf-doctor report: {project_name}")
     lines.append("")
     lines.append(f"- **Experiment:** `{experiment_id}`")
-    lines.append(f"- **Analysis window:** {evidence.window_start.isoformat()} → {evidence.window_end.isoformat()}")
+    lines.append(
+        f"- **Analysis window:** {evidence.window_start.isoformat()} → "
+        f"{evidence.window_end.isoformat()}"
+    )
     lines.append(f"- **Load level proxy:** `{evidence.load_level_source}`")
-    lines.append(f"- **AI analysis:** {'enabled' if ai_hypothesis is not None else 'not used (deterministic only)'}")
+    ai_status = "enabled" if ai_hypothesis is not None else "not used (deterministic only)"
+    lines.append(f"- **AI analysis:** {ai_status}")
     lines.append("")
 
     lines.append("## Primary hypothesis")
@@ -141,7 +145,8 @@ def render_report(
         lines.append("| | Rule engine (deterministic) | AI-refined |")
         lines.append("|---|---|---|")
         lines.append(
-            f"| Component | {rule_engine_hypothesis.component or '—'} | {ai_hypothesis.component or '—'} |"
+            f"| Component | {rule_engine_hypothesis.component or '—'} | "
+            f"{ai_hypothesis.component or '—'} |"
         )
         lines.append(
             f"| Confidence | {rule_engine_hypothesis.confidence} | {ai_hypothesis.confidence} |"
