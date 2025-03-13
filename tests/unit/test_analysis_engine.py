@@ -51,7 +51,7 @@ def _make_config() -> AppConfig:
                     name="db_pool",
                     kind="connection_pool",
                     metrics=["db_pool_active_connections"],
-                    capacity=50,
+                    metric_capacities={"db_pool_active_connections": 50},
                 )
             ]
         ),

@@ -158,7 +158,9 @@ def _capacity_for_metric(architecture: ArchitectureContext, metric_name: str) ->
     if component_name is None:
         return None
     component = architecture.get(component_name)
-    return component.capacity if component else None
+    if component is None:
+        return None
+    return component.metric_capacities.get(metric_name)
 
 
 def _pick_primary_latency(columns: pd.Index) -> str | None:

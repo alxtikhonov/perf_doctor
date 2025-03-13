@@ -138,7 +138,7 @@ def generate_db_pool_exhaustion(seed: int = 1001, n_points: int = 90) -> Synthet
                 kind="connection_pool",
                 depends_on=["postgres"],
                 metrics=["db_pool_active_connections", "db_pool_wait_time_ms"],
-                capacity=pool_capacity,
+                metric_capacities={"db_pool_active_connections": pool_capacity},
             ),
             ArchitectureComponent(
                 name="checkout_service",
@@ -202,7 +202,7 @@ def generate_cpu_saturation(seed: int = 1002, n_points: int = 90) -> SyntheticSc
                 name="db_pool",
                 kind="connection_pool",
                 metrics=["db_pool_active_connections"],
-                capacity=50,
+                metric_capacities={"db_pool_active_connections": 50},
             ),
         ]
     )
@@ -331,7 +331,7 @@ def generate_slow_downstream_dependency(seed: int = 1004, n_points: int = 90) ->
                 name="db_pool",
                 kind="connection_pool",
                 metrics=["db_pool_active_connections"],
-                capacity=50,
+                metric_capacities={"db_pool_active_connections": 50},
             ),
         ]
     )
@@ -384,7 +384,7 @@ def generate_inconclusive(seed: int = 1005, n_points: int = 90) -> SyntheticScen
                 name="db_pool",
                 kind="connection_pool",
                 metrics=["db_pool_active_connections"],
-                capacity=50,
+                metric_capacities={"db_pool_active_connections": 50},
             ),
         ]
     )

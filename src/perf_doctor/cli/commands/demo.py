@@ -50,7 +50,7 @@ def demo(
     generated = SCENARIOS[scenario]()
     config = AppConfig(
         project_name=f"demo-{scenario}",
-        load_test=LoadTestSourceConfig(format="locust_csv", path="synthetic://in-memory"),
+        load_test=LoadTestSourceConfig(format="locust_csv", path=Path("synthetic://in-memory")),
         architecture=generated.architecture,
     )
     result = run_deterministic_pipeline(generated.workload, generated.metrics, config)

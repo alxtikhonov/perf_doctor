@@ -66,13 +66,21 @@ class ArchitectureComponent(BaseModel):
     This is user-declared ground truth. The analysis engine and the AI layer
     are only ever allowed to reason about components that appear here -- see
     ``perf_doctor.ai.grounding`` for how that is enforced for AI output.
+
+    ``metric_capacities`` maps a *specific* metric name (which must also
+    appear in ``metrics``) to its capacity, e.g.
+    ``{"db_pool_active_connections": 50}``. Capacity is deliberately scoped
+    per-metric rather than per-component: a component can report several
+    metrics of very different units (a connection count, a wait time in
+    milliseconds), and only some of them have a meaningful "capacity" to
+    divide by at all.
     """
 
     name: str
     kind: str  # free text, e.g. "application", "connection_pool", "queue_consumer", "database"
     depends_on: list[str] = Field(default_factory=list)
     metrics: list[str] = Field(default_factory=list)
-    capacity: float | None = None
+    metric_capacities: dict[str, float] = Field(default_factory=dict)
     notes: str | None = None
 
 

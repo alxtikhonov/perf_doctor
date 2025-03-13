@@ -31,14 +31,17 @@ from perf_doctor.ai.errors import AIProviderError
 from perf_doctor.ai.factory import build_ai_provider
 from perf_doctor.ai.schema import AIAnalysisRequest
 from perf_doctor.config.loader import ConfigError, load_config
+from perf_doctor.config.models import AppConfig
+from perf_doctor.diagnosis.hypothesis import Hypothesis
 from perf_doctor.experiment.model import Experiment, ExperimentMetadata
 from perf_doctor.experiment.store import ExperimentStore, generate_experiment_id
 from perf_doctor.ingestion.loadtest import get_parser
 from perf_doctor.ingestion.loadtest.base import LoadTestParseError, UnsupportedLoadTestFormatError
 from perf_doctor.ingestion.metrics.base import MetricsCollectorError
 from perf_doctor.ingestion.metrics.prometheus import PrometheusCollector
-from perf_doctor.pipeline import run_deterministic_pipeline
+from perf_doctor.pipeline import DeterministicRunResult, run_deterministic_pipeline
 from perf_doctor.report.markdown import render_report
+from perf_doctor.timeseries.model import MetricsDataset, WorkloadDataset
 from perf_doctor.timeseries.normalization import NormalizationError
 
 console = Console()
@@ -116,7 +119,7 @@ def analyze(
     console.print(f"Report: {saved_path / 'report.md'}")
 
 
-def _load_config_or_exit(config_path: Path):
+def _load_config_or_exit(config_path: Path) -> AppConfig:
     try:
         return load_config(config_path)
     except ConfigError as exc:
@@ -124,7 +127,7 @@ def _load_config_or_exit(config_path: Path):
         raise typer.Exit(code=1) from exc
 
 
-def _parse_load_test_or_exit(config):
+def _parse_load_test_or_exit(config: AppConfig) -> WorkloadDataset:
     try:
         parser = get_parser(config.load_test.format)
         return parser.parse(config.load_test.path)
@@ -133,12 +136,14 @@ def _parse_load_test_or_exit(config):
         raise typer.Exit(code=1) from exc
 
 
-def _collect_metrics_or_warn(config, workload):
+def _collect_metrics_or_warn(config: AppConfig, workload: WorkloadDataset) -> MetricsDataset | None:
     if config.prometheus is None:
         return None
     start, end = workload.throughput_rps.start, workload.throughput_rps.end
     if start is None or end is None:
-        console.print("[yellow]Warning:[/yellow] load-test data has no time range; skipping Prometheus.")
+        console.print(
+            "[yellow]Warning:[/yellow] load-test data has no time range; skipping Prometheus."
+        )
         return None
     try:
         collector = PrometheusCollector(
@@ -153,7 +158,7 @@ def _collect_metrics_or_warn(config, workload):
         return None
 
 
-def _run_ai_or_warn(config, result):
+def _run_ai_or_warn(config: AppConfig, result: DeterministicRunResult) -> Hypothesis | None:
     provider = build_ai_provider(config.ai)
     try:
         request = AIAnalysisRequest(
