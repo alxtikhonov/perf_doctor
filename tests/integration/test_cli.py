@@ -6,10 +6,9 @@ underlying library functions, which are already covered by unit tests.
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
 import yaml
 from typer.testing import CliRunner
 
@@ -20,10 +19,18 @@ runner = CliRunner()
 
 def _write_locust_csv(path: Path, n: int = 40) -> None:
     header = [
-        "Timestamp", "User Count", "Type", "Name", "Requests/s", "Failures/s",
-        "50%", "90%", "95%", "99%",
+        "Timestamp",
+        "User Count",
+        "Type",
+        "Name",
+        "Requests/s",
+        "Failures/s",
+        "50%",
+        "90%",
+        "95%",
+        "99%",
     ]
-    start = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    start = datetime(2024, 1, 1, tzinfo=UTC)
     rows = [header]
     for i in range(n):
         ts = int((start + timedelta(seconds=i * 10)).timestamp())
@@ -81,7 +88,8 @@ def test_demo_rejects_unknown_scenario() -> None:
 
 
 def test_experiment_list_on_empty_directory(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["experiment", "list", "--experiments-dir", str(tmp_path / "empty")])
+    empty_dir = str(tmp_path / "empty")
+    result = runner.invoke(app, ["experiment", "list", "--experiments-dir", empty_dir])
     assert result.exit_code == 0
     assert "No experiments found" in result.output
 
