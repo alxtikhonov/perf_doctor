@@ -1,0 +1,74 @@
+# Full example perf-doctor project config for a hypothetical checkout
+# service backed by Postgres via a connection pool, with an optional
+# downstream payments dependency and an AI-assisted analysis pass.
+#
+# See docs/architecture.md for the pipeline this config drives, and
+# docs/ai-provider.md for how the "ai" section works.
+
+project_name: checkout-service
+
+load_test:
+  format: locust_csv
+  path: ./results/locust_stats_history.csv
+
+prometheus:
+  base_url: http://localhost:9090
+  step_seconds: 15
+  timeout_seconds: 30
+  queries:
+    cpu_utilization: 'avg(rate(process_cpu_seconds_total{job="checkout"}[1m]))'
+    db_pool_active_connections: 'db_pool_active_connections{job="checkout"}'
+    db_pool_wait_time_ms: 'histogram_quantile(0.95, rate(db_pool_wait_time_seconds_bucket{job="checkout"}[1m])) * 1000'
+    payments_api_wait_time_ms: 'histogram_quantile(0.95, rate(payments_api_wait_seconds_bucket{job="checkout"}[1m])) * 1000'
+
+architecture:
+  components:
+    - name: checkout_service
+      kind: application
+      metrics: [cpu_utilization]
+      notes: The service under test; handles checkout requests end to end.
+
+    - name: db_pool
+      kind: connection_pool
+      depends_on: [postgres]
+      metrics: [db_pool_active_connections, db_pool_wait_time_ms]
+      metric_capacities:
+        db_pool_active_connections: 50
+      notes: HikariCP-style pool in front of the primary Postgres instance.
+
+    - name: payments_api
+      kind: downstream_dependency
+      metrics: [payments_api_wait_time_ms]
+      notes: Third-party payments provider called synchronously during checkout.
+
+resampling:
+  frequency_seconds: 15
+  interpolation_limit: 2
+
+analysis:
+  min_independent_signals_for_primary: 2
+  plateau:
+    min_growth_rate_ratio: 0.15
+    min_points_after: 3
+  inflection:
+    min_slope_ratio_increase: 2.0
+  saturation:
+    default_threshold_ratio: 0.85
+    sustained_fraction: 0.6
+  correlation:
+    strong_coefficient: 0.6
+    significance_alpha: 0.05
+
+# AI is opt-in and off by default. This section is only read when
+# `ai.enabled: true` -- see docs/ai-provider.md for the grounding
+# guarantees this layer operates under.
+ai:
+  enabled: false
+  provider: openai_compatible
+  base_url: http://localhost:8000/v1
+  model: local-model
+  api_key_env: PERF_DOCTOR_AI_API_KEY
+  max_output_tokens: 1500
+  request_timeout_seconds: 60
+
+experiments_dir: ./experiments
