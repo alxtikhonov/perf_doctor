@@ -39,3 +39,14 @@ prometheus:
     )
     config = load_config(cfg_path)
     assert config.prometheus.base_url == "http://prom.internal:9090"
+
+
+def test_loads_full_example_config() -> None:
+    path = os.path.join(EXAMPLES_DIR, "full.yaml")
+    config = load_config(path)
+    assert config.project_name == "checkout-service"
+    assert config.ai.provider == "openai_compatible"
+    db_pool = config.architecture.get("db_pool")
+    assert db_pool is not None
+    assert db_pool.metric_capacities["db_pool_active_connections"] == 50
+    assert config.analysis.saturation.sustained_fraction == 0.6
