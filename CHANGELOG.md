@@ -1,0 +1,87 @@
+# Changelog
+
+All notable changes to this project are documented here. Format loosely
+follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+## [Unreleased]
+
+## [0.7.0] - 2025-07-16
+
+### Added
+- Full documentation set: `docs/architecture.md`, `docs/evidence-model.md`,
+  `docs/rules.md`, `docs/ai-provider.md`.
+- CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md.
+- GitHub Actions CI (ruff, mypy, pytest on 3.12/3.13).
+- Issue and PR templates.
+
+## [0.6.0] - 2025-02-03
+
+### Added
+- `perf-doctor` CLI: `analyze`, `demo`, `compare`, `experiment list/show`.
+- `perf-doctor analyze --no-ai` as a first-class, fully supported mode.
+
+## [0.5.0] - 2024-12-10
+
+### Added
+- Experiment persistence (`ExperimentStore`): config snapshot, normalized
+  dataset, evidence, diagnosis, optional AI hypothesis and rendered report
+  stored per run.
+- Baseline-vs-optimized experiment comparison with
+  validated/refuted/unresolved classification.
+- Markdown report renderer.
+
+## [0.4.0] - 2024-10-10
+
+### Added
+- `AIProvider` abstraction, `NullAIProvider` (default no-AI mode),
+  `OpenAICompatibleProvider`.
+- Strict structured AI output schema mirroring the deterministic
+  `Hypothesis` model.
+- Grounding validation rejecting AI claims not backed by the evidence
+  bundle (fabricated components, invented evidence categories).
+- Bounded prompt builder -- AI never receives raw time series.
+
+### Fixed
+- `DiagnosisResult.is_inconclusive` never returned `True`, because the
+  rule engine always returns a fallback hypothesis rather than an empty
+  list.
+
+## [0.3.0] - 2024-09-06
+
+### Added
+- Five deterministic synthetic bottleneck scenarios (DB pool exhaustion,
+  CPU saturation, Kafka consumer saturation, slow downstream dependency,
+  inconclusive) and end-to-end tests proving the rule engine identifies
+  each one without AI.
+- Deterministic pipeline orchestration (`perf_doctor.pipeline`).
+
+### Fixed
+- Saturation curves in two synthetic scenarios weren't sustained long
+  enough to cross the default detection threshold.
+
+## [0.2.0] - 2024-07-16
+
+### Added
+- Evidence model and builder.
+- Rule-based diagnosis engine, requiring multiple independent evidence
+  categories before attributing a bottleneck to a component. Component
+  archetypes for connection pools, CPU/application, queue consumers, and
+  downstream dependencies.
+
+## [0.1.0] - 2024-04-10
+
+### Added
+- Core internal time-series model; Locust CSV and k6 JSON parsers;
+  Prometheus collector; time normalization and resampling.
+- Deterministic analysis detectors: throughput plateau, latency
+  inflection, resource saturation, trend detection, Pearson/Spearman
+  correlation.
+
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/altikhonov/perf-doctor/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/altikhonov/perf-doctor/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/altikhonov/perf-doctor/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/altikhonov/perf-doctor/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/altikhonov/perf-doctor/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/altikhonov/perf-doctor/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/altikhonov/perf-doctor/releases/tag/v0.1.0
