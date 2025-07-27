@@ -86,6 +86,75 @@ def test_empty_result_returns_empty_series() -> None:
     assert dataset["missing"].is_empty
 
 
+def test_non_finite_samples_are_dropped_not_summed() -> None:
+    """Prometheus encodes missing/undefined samples as the strings "NaN",
+    "+Inf", "-Inf" -- Python's float() parses these without raising, so
+    they must be filtered explicitly rather than relying on a ValueError."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "data": {
+                    "resultType": "matrix",
+                    "result": [
+                        {
+                            "metric": {},
+                            "values": [
+                                [1704067200, "1.5"],
+                                [1704067215, "NaN"],
+                                [1704067230, "+Inf"],
+                                [1704067245, "2.5"],
+                            ],
+                        }
+                    ],
+                },
+            },
+        )
+
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
+    dataset = collector.collect(
+        {"cpu": "avg(cpu)"},
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, 1, tzinfo=UTC),
+    )
+    series = dataset["cpu"].to_pandas()
+    assert list(series.values) == [1.5, 2.5]
+
+
+def test_non_finite_sample_does_not_poison_multi_series_sum() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "data": {
+                    "resultType": "matrix",
+                    "result": [
+                        {"metric": {"instance": "a"}, "values": [[1704067200, "1.0"]]},
+                        {"metric": {"instance": "b"}, "values": [[1704067200, "+Inf"]]},
+                        {"metric": {"instance": "c"}, "values": [[1704067200, "2.0"]]},
+                    ],
+                },
+            },
+        )
+
+    collector = PrometheusCollector(
+        base_url="http://prom.local", client=_client_with_handler(handler)
+    )
+    dataset = collector.collect(
+        {"connections": "connections_active"},
+        datetime(2024, 1, 1, tzinfo=UTC),
+        datetime(2024, 1, 1, 1, tzinfo=UTC),
+    )
+    series = dataset["connections"].to_pandas()
+    # Without filtering, +Inf would dominate the sum for this timestamp.
+    assert series.iloc[0] == 3.0
+
+
 def test_http_error_raises_collector_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"status": "error", "error": "boom"})

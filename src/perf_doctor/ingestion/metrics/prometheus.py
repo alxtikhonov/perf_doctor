@@ -27,7 +27,12 @@ Algorithm
    aggregated (e.g. distinct label sets). We sum same-timestamp values
    across series as a pragmatic default -- users are expected to write
    PromQL that already aggregates (``sum(...)``, ``avg(...)``); this is a
-   safety net, not a substitute for a correct query.
+   safety net, not a substitute for a correct query. Non-finite samples
+   (Prometheus's ``"NaN"``/``"+Inf"``/``"-Inf"`` string encodings of
+   missing or undefined data) are dropped rather than summed in --
+   ``float()`` parses these strings without raising, so they must be
+   filtered explicitly or a single missing sample could silently turn an
+   entire merged point into ``inf`` or ``nan``.
 3. Convert the resulting ``[timestamp, value]`` pairs into a ``TimeSeries``.
 
 Limitations
@@ -43,6 +48,7 @@ Limitations
 
 from __future__ import annotations
 
+import math
 import time
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -115,17 +121,28 @@ class PrometheusCollector(MetricsCollector):
             )
 
         # Merge multiple label-series by summing same-timestamp values.
+        # Prometheus represents missing/undefined samples as the strings
+        # "NaN", "+Inf", "-Inf" -- Python's float() parses these without
+        # raising, so they must be filtered explicitly or a single missing
+        # sample could silently poison a summed multi-series merge (and
+        # propagate into saturation ratios, correlations, etc. downstream).
         merged: dict[float, float] = defaultdict(float)
+        present: dict[float, bool] = defaultdict(bool)
         for series in result:
             for ts, val in series.get("values", []):
                 try:
-                    merged[float(ts)] += float(val)
+                    parsed = float(val)
                 except ValueError:
-                    continue  # Prometheus can return "NaN"/"+Inf" strings
+                    continue
+                if not math.isfinite(parsed):
+                    continue
+                merged[float(ts)] += parsed
+                present[float(ts)] = True
 
         points = [
             TimeSeriesPoint(timestamp=datetime.fromtimestamp(ts, tz=UTC), value=v)
             for ts, v in sorted(merged.items())
+            if present[ts]
         ]
         return TimeSeries(
             name=name,
