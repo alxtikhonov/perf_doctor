@@ -1,5 +1,9 @@
 # perf-doctor
 
+[![CI](https://github.com/altikhonov/perf-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/altikhonov/perf-doctor/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
+
 **AI-assisted performance diagnostics for distributed systems load tests.**
 
 perf-doctor reads your load-test results together with your infrastructure
