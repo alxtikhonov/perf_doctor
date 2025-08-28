@@ -183,6 +183,29 @@ perf-doctor tells you what to try next; it doesn't try it for you.
 - [`docs/ai-provider.md`](docs/ai-provider.md) — the `AIProvider`
   abstraction, the strict output contract, and grounding validation.
 
+## FAQ
+
+**Isn't this just an LLM wrapper?**
+No. The deterministic pipeline (parsing, normalization, statistical
+detection, evidence, rule-based diagnosis) is the entire product with AI
+turned off, and it's what the AI layer itself is bounded by when AI is
+on. See `perf-doctor analyze --no-ai` and
+[`docs/architecture.md`](docs/architecture.md).
+
+**Why not just ask an LLM to look at my Grafana dashboards?**
+Because "the CPU graph looks high" is not evidence of a bottleneck on its
+own, and an LLM handed raw dashboards has no way to know that, or to tell
+you what would prove it wrong. perf-doctor's rule engine requires multiple
+independent signals before naming a bottleneck, and every hypothesis comes
+with a concrete next experiment -- see [`docs/rules.md`](docs/rules.md).
+
+**Does perf-doctor make infrastructure changes for me?**
+No, and it won't. It recommends the smallest next experiment; you decide
+whether and how to run it.
+
+**Can I use it without any AI provider at all?**
+Yes -- that's the default. `ai.enabled` is `false` unless you turn it on.
+
 ## Development
 
 ```bash
