@@ -6,6 +6,7 @@ underlying library functions, which are already covered by unit tests.
 from __future__ import annotations
 
 import csv
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -141,6 +142,40 @@ def test_experiment_show_and_compare_round_trip(tmp_path: Path) -> None:
     )
     assert compare_result.exit_code == 0
     assert "Outcome:" in compare_result.output
+
+
+def test_analyze_json_output(tmp_path: Path) -> None:
+    load_test_path = tmp_path / "stats_history.csv"
+    _write_locust_csv(load_test_path)
+    config_path = tmp_path / "config.yaml"
+    _write_config(config_path, load_test_path)
+
+    result = runner.invoke(app, ["analyze", "--config", str(config_path), "--json"])
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert "experiment_id" in payload
+    assert "is_inconclusive" in payload
+
+
+def test_compare_json_output(tmp_path: Path) -> None:
+    load_test_path = tmp_path / "stats_history.csv"
+    _write_locust_csv(load_test_path)
+    config_path = tmp_path / "config.yaml"
+    _write_config(config_path, load_test_path)
+    experiments_dir = tmp_path / "experiments"
+
+    runner.invoke(app, ["analyze", "--config", str(config_path), "--label", "run1"])
+    runner.invoke(app, ["analyze", "--config", str(config_path), "--label", "run2"])
+    ids = sorted(p.name for p in experiments_dir.iterdir())
+
+    result = runner.invoke(
+        app, ["compare", ids[0], ids[1], "--experiments-dir", str(experiments_dir), "--json"]
+    )
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert payload["baseline_id"] == ids[0]
+    assert payload["candidate_id"] == ids[1]
+    assert "outcome" in payload
 
 
 def test_experiment_show_missing_id_exits_nonzero(tmp_path: Path) -> None:

@@ -60,6 +60,9 @@ def analyze(
     experiments_dir: Path | None = typer.Option(
         None, "--experiments-dir", help="Override the experiments directory from config."
     ),
+    json_output: bool = typer.Option(
+        False, "--json", help="Print a JSON summary instead of formatted console output."
+    ),
 ) -> None:
     """Analyze a load test + metrics and produce an engineering hypothesis."""
     config = _load_config_or_exit(config_path)
@@ -106,6 +109,20 @@ def analyze(
     saved_path = store.save(experiment)
 
     final = experiment.final_hypothesis
+
+    if json_output:
+        console.print_json(
+            data={
+                "experiment_id": exp_id,
+                "saved_path": str(saved_path),
+                "is_inconclusive": result.diagnosis.is_inconclusive,
+                "component": final.component if final else None,
+                "confidence": final.confidence if final else None,
+                "primary_hypothesis": final.primary_hypothesis if final else None,
+            }
+        )
+        return
+
     console.print(f"[bold green]Experiment saved:[/bold green] {saved_path}")
     if final is not None and final.component is not None:
         console.print(

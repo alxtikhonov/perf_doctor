@@ -35,6 +35,7 @@ def compare(
     baseline_id: str = typer.Argument(..., help="Experiment id to use as the baseline."),
     candidate_id: str = typer.Argument(..., help="Experiment id to compare against the baseline."),
     experiments_dir: Path = typer.Option(Path("./experiments"), "--experiments-dir"),
+    json_output: bool = typer.Option(False, "--json", help="Print the comparison result as JSON."),
 ) -> None:
     """Compare a baseline experiment against a later (e.g. optimized) run."""
     store = ExperimentStore(experiments_dir)
@@ -46,6 +47,11 @@ def compare(
         raise typer.Exit(code=1) from exc
 
     result = compare_experiments(baseline, candidate)
+
+    if json_output:
+        console.print_json(result.model_dump_json())
+        return
+
     style = _OUTCOME_STYLES.get(result.outcome, "")
     console.print(f"[{style}]Outcome: {result.outcome}[/{style}]")
     console.print(result.summary)
