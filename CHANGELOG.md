@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2025-08-29
+
+### Added
+- `--json` output flag on `analyze` and `compare` for CI/scripting use.
+- Pre-commit configuration and a Makefile for common dev commands.
+
+### Fixed
+- Prometheus collector silently summed `NaN`/`+Inf`/`-Inf` string samples
+  into merged multi-series points instead of dropping them.
+
 ## [0.7.0] - 2025-07-16
 
 ### Added
@@ -77,7 +87,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/altikhonov/perf-doctor/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/altikhonov/perf-doctor/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/altikhonov/perf-doctor/compare/v0.4.0...v0.5.0
