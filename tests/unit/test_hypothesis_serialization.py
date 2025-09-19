@@ -7,7 +7,7 @@ corrupt stored experiments.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from perf_doctor.diagnosis.hypothesis import (
     AlternativeHypothesis,
@@ -19,7 +19,7 @@ from perf_doctor.diagnosis.hypothesis import (
 
 def _hypothesis() -> Hypothesis:
     return Hypothesis(
-        generated_at=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        generated_at=datetime(2024, 1, 1, tzinfo=UTC),
         component="db_pool",
         primary_hypothesis="pool exhaustion",
         rationale="evidence converges",
@@ -49,7 +49,7 @@ def test_hypothesis_json_round_trip() -> None:
 
 def test_diagnosis_result_json_round_trip() -> None:
     original = DiagnosisResult(
-        generated_at=datetime(2024, 1, 1, tzinfo=timezone.utc), hypotheses=[_hypothesis()]
+        generated_at=datetime(2024, 1, 1, tzinfo=UTC), hypotheses=[_hypothesis()]
     )
     dumped = original.model_dump_json()
     restored = DiagnosisResult.model_validate_json(dumped)
