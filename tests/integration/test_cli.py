@@ -88,6 +88,21 @@ def test_demo_rejects_unknown_scenario() -> None:
     assert "Unknown scenario" in result.output
 
 
+def test_demo_seed_override_is_deterministic(tmp_path: Path) -> None:
+    dir_a = tmp_path / "a"
+    dir_b = tmp_path / "b"
+    result_a = runner.invoke(
+        app, ["demo", "cpu_saturation", "--seed", "555", "--experiments-dir", str(dir_a)]
+    )
+    result_b = runner.invoke(
+        app, ["demo", "cpu_saturation", "--seed", "555", "--experiments-dir", str(dir_b)]
+    )
+    assert result_a.exit_code == 0
+    assert result_b.exit_code == 0
+    # Same seed -> same evidence numbers embedded in the report text.
+    assert result_a.output.split("Experiment:")[0] == result_b.output.split("Experiment:")[0]
+
+
 def test_experiment_list_on_empty_directory(tmp_path: Path) -> None:
     empty_dir = str(tmp_path / "empty")
     result = runner.invoke(app, ["experiment", "list", "--experiments-dir", empty_dir])

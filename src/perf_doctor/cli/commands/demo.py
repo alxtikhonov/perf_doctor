@@ -40,6 +40,11 @@ def demo(
     ),
     experiments_dir: Path = typer.Option(Path("./experiments"), "--experiments-dir"),
     save: bool = typer.Option(True, help="Save the result as an experiment."),
+    seed: int | None = typer.Option(
+        None,
+        "--seed",
+        help="Override the scenario's default random seed (for exploring variation).",
+    ),
 ) -> None:
     """Run a built-in synthetic bottleneck scenario end to end, no setup required."""
     if scenario not in SCENARIOS:
@@ -47,7 +52,7 @@ def demo(
         console.print(f"Available scenarios: {', '.join(SCENARIOS)}")
         raise typer.Exit(code=1)
 
-    generated = SCENARIOS[scenario]()
+    generated = SCENARIOS[scenario](seed=seed) if seed is not None else SCENARIOS[scenario]()
     config = AppConfig(
         project_name=f"demo-{scenario}",
         load_test=LoadTestSourceConfig(format="locust_csv", path=Path("synthetic://in-memory")),
