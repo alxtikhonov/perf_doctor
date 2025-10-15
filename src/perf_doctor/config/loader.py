@@ -65,7 +65,7 @@ def load_config(path: str | Path) -> AppConfig:
     """Load and validate a perf-doctor project config file."""
     p = Path(path)
     if not p.exists():
-        raise ConfigError(f"Config file not found: {p}")
+        raise ConfigError(f"Config file not found: {p} (checked relative to {Path.cwd()})")
 
     raw_text = p.read_text(encoding="utf-8")
     resolved_text = _substitute_env_vars(raw_text)
