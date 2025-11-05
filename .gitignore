@@ -18,3 +18,8 @@ experiments/
 !examples/**/experiments/
 .idea/
 .vscode/
+
+# packaging
+*.egg-info/
+dist/
+build/
