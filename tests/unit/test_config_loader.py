@@ -50,3 +50,74 @@ def test_loads_full_example_config() -> None:
     assert db_pool is not None
     assert db_pool.metric_capacities["db_pool_active_connections"] == 50
     assert config.analysis.saturation.sustained_fraction == 0.6
+
+
+def test_unqueried_architecture_metrics_detected() -> None:
+    from perf_doctor.config.models import (
+        AppConfig,
+        ArchitectureComponent,
+        ArchitectureContext,
+        LoadTestSourceConfig,
+        PrometheusSourceConfig,
+    )
+
+    config = AppConfig(
+        project_name="t",
+        load_test=LoadTestSourceConfig(format="locust_csv", path="x.csv"),
+        prometheus=PrometheusSourceConfig(
+            base_url="http://localhost:9090", queries={"cpu_utilization": "avg(cpu)"}
+        ),
+        architecture=ArchitectureContext(
+            components=[
+                ArchitectureComponent(name="app", kind="application", metrics=["cpu_utilization"]),
+                ArchitectureComponent(
+                    name="db_pool", kind="connection_pool", metrics=["db_pool_active_connections"]
+                ),
+            ]
+        ),
+    )
+    assert config.unqueried_architecture_metrics() == ["db_pool_active_connections"]
+
+
+def test_unqueried_architecture_metrics_empty_when_all_queried() -> None:
+    from perf_doctor.config.models import (
+        AppConfig,
+        ArchitectureComponent,
+        ArchitectureContext,
+        LoadTestSourceConfig,
+        PrometheusSourceConfig,
+    )
+
+    config = AppConfig(
+        project_name="t",
+        load_test=LoadTestSourceConfig(format="locust_csv", path="x.csv"),
+        prometheus=PrometheusSourceConfig(
+            base_url="http://localhost:9090", queries={"cpu_utilization": "avg(cpu)"}
+        ),
+        architecture=ArchitectureContext(
+            components=[
+                ArchitectureComponent(name="app", kind="application", metrics=["cpu_utilization"]),
+            ]
+        ),
+    )
+    assert config.unqueried_architecture_metrics() == []
+
+
+def test_unqueried_architecture_metrics_without_prometheus_lists_all() -> None:
+    from perf_doctor.config.models import (
+        AppConfig,
+        ArchitectureComponent,
+        ArchitectureContext,
+        LoadTestSourceConfig,
+    )
+
+    config = AppConfig(
+        project_name="t",
+        load_test=LoadTestSourceConfig(format="locust_csv", path="x.csv"),
+        architecture=ArchitectureContext(
+            components=[
+                ArchitectureComponent(name="app", kind="application", metrics=["cpu_utilization"]),
+            ]
+        ),
+    )
+    assert config.unqueried_architecture_metrics() == ["cpu_utilization"]

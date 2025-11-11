@@ -66,6 +66,7 @@ def analyze(
 ) -> None:
     """Analyze a load test + metrics and produce an engineering hypothesis."""
     config = _load_config_or_exit(config_path)
+    _warn_on_unqueried_metrics(config)
     workload = _parse_load_test_or_exit(config)
     metrics = _collect_metrics_or_warn(config, workload)
 
@@ -142,6 +143,16 @@ def _load_config_or_exit(config_path: Path) -> AppConfig:
     except ConfigError as exc:
         console.print(f"[red]Config error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
+
+
+def _warn_on_unqueried_metrics(config: AppConfig) -> None:
+    missing = config.unqueried_architecture_metrics()
+    if missing:
+        console.print(
+            f"[yellow]Warning:[/yellow] {len(missing)} metric(s) declared in "
+            f"architecture components have no matching Prometheus query and will "
+            f"never produce evidence: {', '.join(missing)}"
+        )
 
 
 def _parse_load_test_or_exit(config: AppConfig) -> WorkloadDataset:

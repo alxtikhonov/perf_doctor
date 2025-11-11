@@ -199,3 +199,16 @@ class AppConfig(BaseModel):
     analysis: AnalysisThresholds = Field(default_factory=AnalysisThresholds)
     ai: AIConfig = Field(default_factory=AIConfig)
     experiments_dir: Path = Path("./experiments")
+
+    def unqueried_architecture_metrics(self) -> list[str]:
+        """Metric names declared against an architecture component that have
+        no corresponding Prometheus query, and so will never produce any
+        evidence for that component. Used by the CLI to warn -- not to
+        fail validation, since a project may intentionally declare a
+        component before wiring up its metrics."""
+        if self.prometheus is None:
+            declared = {m for c in self.architecture.components for m in c.metrics}
+            return sorted(declared)
+        queried = set(self.prometheus.queries.keys())
+        declared = {m for c in self.architecture.components for m in c.metrics}
+        return sorted(declared - queried)
