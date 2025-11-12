@@ -5,6 +5,18 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2025-11-11
+
+### Added
+- `AppConfig.unqueried_architecture_metrics()`; `analyze` now warns when
+  a declared component metric has no matching Prometheus query.
+- `docs/ROADMAP.md`.
+- PEP 561 `py.typed` marker.
+
+### Fixed
+- Config-not-found error didn't show the working directory it was
+  resolved against.
+
 ## [0.8.0] - 2025-08-29
 
 ### Added
@@ -87,7 +99,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/altikhonov/perf-doctor/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/altikhonov/perf-doctor/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/altikhonov/perf-doctor/compare/v0.5.0...v0.6.0
