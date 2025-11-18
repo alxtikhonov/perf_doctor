@@ -82,3 +82,16 @@ def test_falls_back_to_elapsed_time_without_active_users() -> None:
     config = _make_config()
     result = run_analysis(dataset, config)
     assert result.load_level_source == "elapsed_time"
+
+
+def test_run_analysis_with_no_metrics_at_all() -> None:
+    """A project with no Prometheus config at all should still get a full
+    workload-side analysis (plateau/inflection), just no saturation/trend/
+    correlation signals."""
+    dataset = _make_dataset()
+    dataset.metrics = dataset.metrics.iloc[0:0].drop(columns=dataset.metrics.columns)
+    config = _make_config()
+    result = run_analysis(dataset, config)
+    assert len(result.plateau_signals) == 1
+    assert result.saturation_signals == []
+    assert result.correlation_signals == []
