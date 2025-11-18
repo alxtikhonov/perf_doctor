@@ -40,8 +40,8 @@ Limitations
 - Binning smooths out short-lived plateaus (e.g. a transient GC pause);
   this detector is tuned for sustained scaling limits, not brief blips.
 - A plateau found here is a *symptom*, not a *cause* -- causal attribution
-  is the job of the rule-based diagnosis engine, using this signal as one
-  input among several.
+  is the job of the rule-based diagnosis engine, which uses this signal as
+  one input among several.
 """
 
 from __future__ import annotations
