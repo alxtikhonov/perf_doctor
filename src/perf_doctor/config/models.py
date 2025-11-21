@@ -128,7 +128,13 @@ class InflectionThresholds(BaseModel):
 
 
 class SaturationThresholds(BaseModel):
-    """Sensitivity knobs for resource saturation detection."""
+    """Sensitivity knobs for resource saturation detection.
+
+    Defaults (0.85 threshold, 0.6 sustained fraction) were chosen to match
+    the built-in synthetic scenarios in ``perf_doctor.synthetic`` -- tune
+    per-project via ``per_metric_threshold`` rather than changing these
+    globally unless you have a specific reason to.
+    """
 
     default_threshold_ratio: float = 0.85
     sustained_fraction: float = 0.6
