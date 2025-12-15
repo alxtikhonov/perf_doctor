@@ -124,7 +124,15 @@ class ExperimentStore:
                 continue
             try:
                 experiment = self.load(child.name)
-            except (json.JSONDecodeError, KeyError, OSError):
+            except (json.JSONDecodeError, KeyError, OSError) as exc:
+                # A partially-written or corrupted experiment directory
+                # shouldn't break `experiment list` for everything else.
+                import sys
+
+                print(
+                    f"warning: skipping unreadable experiment {child.name!r}: {exc}",
+                    file=sys.stderr,
+                )
                 continue
             summaries.append(ExperimentSummary.from_experiment(experiment))
         return sorted(summaries, key=lambda s: s.created_at, reverse=True)
