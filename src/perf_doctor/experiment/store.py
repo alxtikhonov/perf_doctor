@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -127,8 +128,6 @@ class ExperimentStore:
             except (json.JSONDecodeError, KeyError, OSError) as exc:
                 # A partially-written or corrupted experiment directory
                 # shouldn't break `experiment list` for everything else.
-                import sys
-
                 print(
                     f"warning: skipping unreadable experiment {child.name!r}: {exc}",
                     file=sys.stderr,
