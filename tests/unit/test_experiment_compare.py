@@ -94,3 +94,14 @@ def test_throughput_and_latency_deltas_are_computed() -> None:
     # Identical scenario/seed -> deltas should be ~0
     assert result.throughput_delta_pct is not None
     assert abs(result.throughput_delta_pct) < 1.0
+
+
+def test_compare_handles_missing_latency_column_gracefully() -> None:
+    baseline = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "baseline", "baseline")
+    candidate = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "candidate", "candidate")
+    # Simulate an older stored experiment predating a latency column rename.
+    del baseline.normalized_dataset["workload"]["latency_p95_ms"]
+
+    result = compare_experiments(baseline, candidate)
+    assert result.latency_delta_pct is None
+    assert result.throughput_delta_pct is not None
