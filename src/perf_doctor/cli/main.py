@@ -37,7 +37,10 @@ app.add_typer(experiment.app, name="experiment", help="Inspect stored experiment
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"perf-doctor {__version__}")
+        import sys
+
+        py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+        typer.echo(f"perf-doctor {__version__} (Python {py_version})")
         raise typer.Exit()
 
 
