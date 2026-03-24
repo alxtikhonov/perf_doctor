@@ -97,8 +97,12 @@ def test_throughput_and_latency_deltas_are_computed() -> None:
 
 
 def test_compare_handles_missing_latency_column_gracefully() -> None:
-    baseline = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "baseline", "baseline")
-    candidate = _experiment_from_scenario(generate_db_pool_exhaustion(seed=1), "candidate", "candidate")
+    baseline = _experiment_from_scenario(
+        generate_db_pool_exhaustion(seed=1), "baseline", "baseline"
+    )
+    candidate = _experiment_from_scenario(
+        generate_db_pool_exhaustion(seed=1), "candidate", "candidate"
+    )
     # Simulate an older stored experiment predating a latency column rename.
     del baseline.normalized_dataset["workload"]["latency_p95_ms"]
 
