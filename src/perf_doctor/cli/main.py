@@ -18,6 +18,8 @@ Commands
 
 from __future__ import annotations
 
+import sys
+
 import typer
 
 from perf_doctor import __version__
@@ -37,8 +39,6 @@ app.add_typer(experiment.app, name="experiment", help="Inspect stored experiment
 
 def _version_callback(value: bool) -> None:
     if value:
-        import sys
-
         py_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
         typer.echo(f"perf-doctor {__version__} (Python {py_version})")
         raise typer.Exit()
