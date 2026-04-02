@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "perf-doctor"
-version = "0.9.0"
+version = "1.0.0"
 description = "AI-assisted performance diagnostics for distributed systems load tests."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["performance", "load-testing", "observability", "prometheus", "diagnostics"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",

@@ -5,6 +5,26 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-04-02
+
+The first stable release. Every module described in the original project
+brief is implemented and tested: load-test parsers (Locust CSV, k6 JSON),
+a Prometheus collector, time normalization, the five deterministic
+detectors, evidence building, rule-based diagnosis with four component
+archetypes plus an honest inconclusive fallback, an optional grounded AI
+layer, experiment persistence and comparison, Markdown reports, and a
+complete CLI -- all covered by unit and end-to-end synthetic-scenario
+tests, all passing `ruff`, `ruff format --check`, and `mypy --strict`.
+
+### Changed
+- Development status classifier: Alpha -> Production/Stable.
+- No breaking API or config changes since 0.9.0; this release is a
+  stability and documentation milestone, not a feature milestone.
+
+### Added
+- Nothing new since 0.9.0 beyond this changelog entry -- see the full
+  history above for everything that led here.
+
 ## [0.9.0] - 2025-11-11
 
 ### Added
@@ -99,7 +119,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/altikhonov/perf-doctor/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/altikhonov/perf-doctor/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/altikhonov/perf-doctor/compare/v0.6.0...v0.7.0
