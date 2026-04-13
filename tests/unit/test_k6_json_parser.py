@@ -29,3 +29,15 @@ def test_missing_file_raises(tmp_path) -> None:
 
     with pytest.raises(LoadTestParseError):
         parser.parse(tmp_path / "does_not_exist.json")
+
+
+def test_non_positive_bucket_seconds_rejected_at_construction() -> None:
+    """bucket_seconds=0 used to crash deep inside pandas.resample with a
+    cryptic ZeroDivisionError; it should fail fast and clearly instead."""
+    import pytest
+
+    with pytest.raises(ValueError, match="bucket_seconds"):
+        K6JsonParser(bucket_seconds=0)
+
+    with pytest.raises(ValueError, match="bucket_seconds"):
+        K6JsonParser(bucket_seconds=-5)

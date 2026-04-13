@@ -72,6 +72,12 @@ class K6JsonParser(LoadTestParser):
     format_name = "k6_json"
 
     def __init__(self, bucket_seconds: int = 1) -> None:
+        if bucket_seconds <= 0:
+            raise ValueError(
+                f"bucket_seconds must be a positive integer, got {bucket_seconds!r}. "
+                "A non-positive bucket width has no meaningful bucketing interval and "
+                "previously crashed deep inside pandas with a cryptic ZeroDivisionError."
+            )
         self.bucket_seconds = bucket_seconds
 
     def parse(self, path: str | Path) -> WorkloadDataset:
