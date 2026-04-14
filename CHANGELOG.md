@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-04-14
+
+### Fixed
+- `K6JsonParser(bucket_seconds=0)` crashed deep inside `pandas.resample`
+  with a cryptic `ZeroDivisionError` instead of failing fast with a
+  clear error.
+- `experiment list` silently swallowed corrupted experiment directories
+  with no indication anything was skipped; now prints a warning to
+  stderr and continues.
+
 ## [1.0.0] - 2026-04-02
 
 The first stable release. Every module described in the original project
@@ -119,7 +129,8 @@ tests, all passing `ruff`, `ruff format --check`, and `mypy --strict`.
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/altikhonov/perf-doctor/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/altikhonov/perf-doctor/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/altikhonov/perf-doctor/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/altikhonov/perf-doctor/compare/v0.7.0...v0.8.0
