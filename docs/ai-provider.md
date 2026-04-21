@@ -70,7 +70,7 @@ model to "please not make things up."
 
 ## Retry and failure
 
-`OpenAICompatibleProvider` allows exactly one self-correction attempt: on
+`OpenAICompatibleProvider` allows exactly one self-correction attempt (two total attempts): on
 invalid JSON, a schema violation, or an ungrounded claim, it sends the
 specific error text back to the model and asks for one corrected response.
 A second failure raises `AIProviderError` -- perf-doctor never silently
