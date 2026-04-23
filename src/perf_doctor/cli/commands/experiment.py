@@ -56,6 +56,12 @@ def show_experiment(
     experiment_id: str = typer.Argument(..., help="Experiment id, as shown by `experiment list`."),
     experiments_dir: Path = typer.Option(Path("./experiments"), "--experiments-dir"),
     json_output: bool = typer.Option(False, "--json", help="Print the raw experiment as JSON."),
+    output: Path | None = typer.Option(
+        None,
+        "--output",
+        "-o",
+        help="Write the Markdown report to this path instead of printing it.",
+    ),
 ) -> None:
     """Show a stored experiment's report (or raw JSON with --json)."""
     store = ExperimentStore(experiments_dir)
@@ -67,7 +73,14 @@ def show_experiment(
 
     if json_output:
         console.print_json(experiment.model_dump_json())
-    elif experiment.report_markdown:
-        console.print(experiment.report_markdown)
-    else:
+        return
+
+    if not experiment.report_markdown:
         console.print("[dim](no report stored for this experiment)[/dim]")
+        return
+
+    if output is not None:
+        output.write_text(experiment.report_markdown, encoding="utf-8")
+        console.print(f"[bold green]Report written to:[/bold green] {output}")
+    else:
+        console.print(experiment.report_markdown)
