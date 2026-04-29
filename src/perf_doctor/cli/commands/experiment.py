@@ -80,6 +80,7 @@ def show_experiment(
         return
 
     if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(experiment.report_markdown, encoding="utf-8")
         console.print(f"[bold green]Report written to:[/bold green] {output}")
     else:
