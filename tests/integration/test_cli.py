@@ -200,6 +200,33 @@ def test_experiment_show_missing_id_exits_nonzero(tmp_path: Path) -> None:
     assert result.exit_code == 1
 
 
+def test_experiment_show_output_creates_missing_parent_directories(tmp_path: Path) -> None:
+    load_test_path = tmp_path / "stats_history.csv"
+    _write_locust_csv(load_test_path)
+    config_path = tmp_path / "config.yaml"
+    _write_config(config_path, load_test_path)
+    experiments_dir = tmp_path / "experiments"
+
+    runner.invoke(app, ["analyze", "--config", str(config_path), "--label", "run1"])
+    exp_id = next(experiments_dir.iterdir()).name
+
+    output_path = tmp_path / "reports" / "nested" / "report.md"
+    result = runner.invoke(
+        app,
+        [
+            "experiment",
+            "show",
+            exp_id,
+            "--experiments-dir",
+            str(experiments_dir),
+            "--output",
+            str(output_path),
+        ],
+    )
+    assert result.exit_code == 0
+    assert output_path.exists()
+
+
 def test_experiment_show_writes_report_to_output_file(tmp_path: Path) -> None:
     load_test_path = tmp_path / "stats_history.csv"
     _write_locust_csv(load_test_path)
