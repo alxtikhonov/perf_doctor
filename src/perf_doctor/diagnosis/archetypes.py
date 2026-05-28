@@ -46,7 +46,7 @@ class ComponentArchetype:
 
 DB_POOL = ComponentArchetype(
     name="connection_pool_exhaustion",
-    kind_keywords=("connection_pool", "db_pool", "pool", "database_pool"),
+    kind_keywords=("connection_pool", "db_pool", "database_pool"),
     hypothesis_template=(
         "The '{component}' connection pool is exhausted under load, and requests are "
         "queuing for a connection rather than being processed -- this, not raw compute "
@@ -87,7 +87,7 @@ DB_POOL = ComponentArchetype(
 
 CPU_SATURATION = ComponentArchetype(
     name="cpu_saturation",
-    kind_keywords=("application", "cpu", "service", "compute"),
+    kind_keywords=("application", "cpu", "compute"),
     hypothesis_template=(
         "The '{component}' service is CPU-bound under load: available compute capacity, "
         "not an external dependency, is limiting throughput."
