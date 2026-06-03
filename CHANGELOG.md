@@ -5,6 +5,19 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-05-28
+
+### Fixed
+- `experiment show --output` failed if the target directory didn't
+  already exist.
+- Component archetype keyword matching had substring collisions:
+  a component with `kind: worker_pool` incorrectly matched the DB
+  connection-pool archetype (via the substring `"pool"`), and
+  `kind: external_service` incorrectly matched the CPU-saturation
+  archetype (via the substring `"service"`). Overly generic
+  single-word keywords were removed; ambiguous `kind` values now fall
+  back to the generic archetype instead of silently mismatching.
+
 ## [1.1.0] - 2026-04-23
 
 ### Added
@@ -138,7 +151,8 @@ tests, all passing `ruff`, `ruff format --check`, and `mypy --strict`.
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/altikhonov/perf-doctor/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/altikhonov/perf-doctor/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/altikhonov/perf-doctor/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/altikhonov/perf-doctor/compare/v0.9.0...v1.0.0
