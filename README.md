@@ -90,7 +90,8 @@ Requires Python 3.12+.
 pip install -e ".[dev]"   # from a checkout, editable install with dev/test deps
 ```
 
-(perf-doctor is not yet published to PyPI; install from a checkout for now.)
+(perf-doctor is not yet published to PyPI; install from a checkout for now.
+See [CHANGELOG.md](CHANGELOG.md) for release history.)
 
 ## Quickstart
 
