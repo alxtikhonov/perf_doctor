@@ -190,8 +190,8 @@ class AIConfig(BaseModel):
 class ResamplingConfig(BaseModel):
     """Time normalization / resampling parameters."""
 
-    frequency_seconds: int = 15
-    interpolation_limit: int = 2
+    frequency_seconds: int = Field(default=15, gt=0)
+    interpolation_limit: int = Field(default=2, ge=0)
 
 
 class AppConfig(BaseModel):

@@ -121,3 +121,23 @@ def test_unqueried_architecture_metrics_without_prometheus_lists_all() -> None:
         ),
     )
     assert config.unqueried_architecture_metrics() == ["cpu_utilization"]
+
+
+def test_resampling_config_rejects_non_positive_frequency() -> None:
+    from pydantic import ValidationError
+
+    from perf_doctor.config.models import ResamplingConfig
+
+    with pytest.raises(ValidationError):
+        ResamplingConfig(frequency_seconds=0)
+    with pytest.raises(ValidationError):
+        ResamplingConfig(frequency_seconds=-5)
+
+
+def test_resampling_config_rejects_negative_interpolation_limit() -> None:
+    from pydantic import ValidationError
+
+    from perf_doctor.config.models import ResamplingConfig
+
+    with pytest.raises(ValidationError):
+        ResamplingConfig(interpolation_limit=-1)
