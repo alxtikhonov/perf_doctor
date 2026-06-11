@@ -55,8 +55,8 @@ class PrometheusSourceConfig(BaseModel):
     """
 
     base_url: str
-    step_seconds: int = 15
-    timeout_seconds: float = 30.0
+    step_seconds: int = Field(default=15, gt=0)
+    timeout_seconds: float = Field(default=30.0, gt=0)
     queries: dict[str, str] = Field(default_factory=dict)
 
 

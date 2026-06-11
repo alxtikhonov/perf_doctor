@@ -141,3 +141,14 @@ def test_resampling_config_rejects_negative_interpolation_limit() -> None:
 
     with pytest.raises(ValidationError):
         ResamplingConfig(interpolation_limit=-1)
+
+
+def test_prometheus_config_rejects_non_positive_step_and_timeout() -> None:
+    from pydantic import ValidationError
+
+    from perf_doctor.config.models import PrometheusSourceConfig
+
+    with pytest.raises(ValidationError):
+        PrometheusSourceConfig(base_url="http://localhost:9090", step_seconds=0)
+    with pytest.raises(ValidationError):
+        PrometheusSourceConfig(base_url="http://localhost:9090", timeout_seconds=-1)
