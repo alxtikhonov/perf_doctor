@@ -5,6 +5,14 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-06-11
+
+### Fixed
+- `ResamplingConfig` and `PrometheusSourceConfig` accepted non-positive
+  `frequency_seconds`/`step_seconds`/`timeout_seconds`, which could crash
+  `pandas.resample` deep in the pipeline instead of failing config
+  validation with a clear message.
+
 ## [1.1.1] - 2026-05-28
 
 ### Fixed
@@ -151,7 +159,8 @@ tests, all passing `ruff`, `ruff format --check`, and `mypy --strict`.
   inflection, resource saturation, trend detection, Pearson/Spearman
   correlation.
 
-[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/altikhonov/perf-doctor/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/altikhonov/perf-doctor/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/altikhonov/perf-doctor/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/altikhonov/perf-doctor/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/altikhonov/perf-doctor/compare/v1.0.0...v1.0.1
