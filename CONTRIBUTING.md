@@ -64,6 +64,16 @@ identifies it without AI.
 Conventional, short, imperative: `feat: ...`, `fix: ...`, `test: ...`,
 `docs: ...`, `chore: ...`. One logical change per commit where practical.
 
+## Tuning the synthetic scenarios
+
+If you add or adjust a scenario in `perf_doctor.synthetic.generators`,
+sanity-check the underlying curve shape against the default detection
+thresholds before trusting the integration test -- see the two fixes in
+the changelog around v0.3.0 and v1.1.1 for the kind of subtle
+miscalibration to watch for (a saturation curve that doesn't stay above
+threshold for a large enough fraction of the window, or a keyword
+collision in `diagnosis.archetypes`).
+
 ## Reporting bugs
 
 Open an issue with: perf-doctor version, Python version, a minimal config
