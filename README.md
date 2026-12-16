@@ -1,4 +1,6 @@
-# perf-doctor
+![perf-doctor — AI-Assisted Performance Diagnostics](assets/cover.png)
+
+# perf-doctor — AI-Assisted Performance Diagnostics
 
 [![CI](https://github.com/alxtikhonov/perf_doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/alxtikhonov/perf_doctor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -11,78 +13,169 @@ and application metrics, figures out *where* the system stops scaling,
 gathers evidence for *why*, and tells you the smallest next experiment that
 would confirm or kill that theory. It is not a chatbot wrapper around your
 metrics: the core analysis is a deterministic statistics engine that works
-completely on its own. AI is an optional, tightly-bounded interpretive
-layer on top.
+completely on its own. AI is an optional, tightly-bounded interpretive layer
+on top.
 
-```
-perf-doctor demo db_pool_exhaustion
-```
-
-runs the whole pipeline against a built-in synthetic dataset in a couple of
-seconds -- no config, no Prometheus, no load test required. That's the
-fastest way to see what it does.
-
-## Why this exists
+## Problem Statement
 
 Load-test post-mortems tend to go one of two ways: someone eyeballs a
-Grafana dashboard and declares "it's the database" based on a CPU graph
-that happened to be high, or a well-meaning script feeds raw metrics into
-an LLM and gets back a confident-sounding paragraph with no way to check
-whether it's actually grounded in the data. perf-doctor is an attempt to do
-neither:
+Grafana dashboard and declares "it's the database" based on a CPU graph that
+happened to be high, or a well-meaning script feeds raw metrics into an LLM
+and gets back a confident-sounding paragraph with no way to check whether
+it's actually grounded in the data.
+
+Both approaches skip the same step: establishing *evidence* that a specific
+component is limiting end-to-end throughput, and defining what result would
+prove that claim wrong. The result is slow, opinion-driven tuning cycles,
+bottlenecks attributed to the wrong tier, and optimizations that are never
+validated against a re-run of the load test.
+
+## Solution
+
+perf-doctor is an evidence-first diagnostic pipeline. It normalizes load-test
+output and Prometheus metrics onto one timeline, runs five deterministic
+detectors, converts their signals into a typed evidence bundle, and only then
+asks a rule engine to rank bottleneck hypotheses and recommend a validation
+experiment.
 
 - **High utilization alone is never treated as sufficient evidence.**
-  perf-doctor requires multiple *independent* signals -- a throughput
+  perf-doctor requires multiple *independent* signals — a throughput
   plateau, a latency inflection, sustained saturation, queue or wait-time
   growth, a strong correlation, rising errors, or the *absence* of
-  saturation in competing components -- before it will name a primary
+  saturation in competing components — before it will name a primary
   bottleneck. One hot CPU graph is not a diagnosis.
 - **Everything is a hypothesis until an experiment says otherwise.**
   perf-doctor never reports "the bottleneck is X" as settled fact. Every
   result comes with its supporting evidence, its contradictory or missing
   evidence, ranked alternatives, a confidence level, and a concrete next
-  experiment -- with the variables to hold constant and the outcome that
+  experiment — with the variables to hold constant and the outcome that
   would prove it right or wrong.
 - **AI never gets to invent facts.** When enabled, the AI layer receives
   only the same bounded, structured evidence the rule engine itself
-  computed -- never raw time series -- and its structured output is
+  computed — never raw time series — and its structured output is
   validated in code against that evidence before being accepted. A
   hallucinated component or a fabricated correlation is rejected, not
   trusted. See [`docs/ai-provider.md`](docs/ai-provider.md).
 - **It works with zero AI.** `perf-doctor analyze --no-ai` runs the full
-  pipeline -- parsing, normalization, statistical analysis, evidence,
-  diagnosis, report -- with no network calls and no API key. AI, when you
+  pipeline — parsing, normalization, statistical analysis, evidence,
+  diagnosis, report — with no network calls and no API key. AI, when you
   turn it on, refines the narrative and can pick among the rule engine's
   own candidates; it is never the only source of a finding.
 
-## The pipeline
+The pipeline in one line: **load test + metrics → one normalized timeline →
+five detectors → evidence bundle → rule-based diagnosis (always runs) →
+optional grounded AI → engineering hypothesis → report + recommended
+experiment → baseline-vs-candidate comparison.**
 
-```
-Load Test Results ──┐
-                     ├──▶ Time Normalization ──▶ Deterministic Performance Analysis
-Prometheus Metrics ──┘                                        │
-                                                                ▼
-                                                        Evidence Builder
-                                                                │
-                                                                ▼
-                                                     Rule-Based Diagnosis  ◀── always runs
-                                                                │
-                                                    (optional)  ▼
-                                                        AI Analysis  ── grounded against
-                                                                │        the same evidence
-                                                                ▼
-                                                     Engineering Hypothesis
-                                                                │
-                                                                ▼
-                                                Recommended Validation Experiment
+## Live Demo / Sample Output
+
+```bash
+perf-doctor demo db_pool_exhaustion
 ```
 
-Everything left of "Rule-Based Diagnosis" is pure numeric analysis
-(NumPy/SciPy/pandas). Nothing left of that box knows or cares whether AI is
-enabled. See [`docs/architecture.md`](docs/architecture.md) for the
-module-by-module breakdown.
+runs the whole pipeline against a built-in synthetic dataset in a couple of
+seconds — no config, no Prometheus, no load test required. That's the
+fastest way to see what it does.
 
-## Install
+![Analysis results from perf-doctor demo db_pool_exhaustion](assets/screenshots/analysis-results.png)
+
+*Above: the report generated by the `db_pool_exhaustion` demo, rendered
+verbatim from [`examples/sample-report.md`](examples/sample-report.md) and
+captured with headless Chrome. The experiment ID, timestamps, evidence, and
+numbers are from an actual run on 2026-12-16 (Python 3.12.10, Windows 11,
+AI disabled).*
+
+The full report text is at [`examples/sample-report.md`](examples/sample-report.md),
+with a guided reading of the evidence in
+[`examples/bottleneck-detection.md`](examples/bottleneck-detection.md).
+
+Other built-in scenarios, with their primary result from actual runs:
+
+| Scenario | What it models | Primary result |
+|---|---|---|
+| `db_pool_exhaustion` | Connection pool runs out of capacity | `db_pool` — high confidence (0.95) |
+| `cpu_saturation` | Application service is compute-bound | `checkout_service` — high confidence (0.95) |
+| `kafka_consumer_saturation` | Consumer group can't keep up with message rate | `order_events_consumer` — high confidence (0.95) |
+| `slow_downstream_dependency` | Primary service blocks on a slow downstream API | `payments_api` — high confidence (0.95) |
+| `inconclusive` | Clean scaling; nothing is constrained yet | No component — low confidence (0.10); explicitly inconclusive |
+
+```bash
+perf-doctor demo db_pool_exhaustion
+perf-doctor demo cpu_saturation
+perf-doctor demo kafka_consumer_saturation
+perf-doctor demo slow_downstream_dependency
+perf-doctor demo inconclusive   # perf-doctor also has to be willing to say "not sure yet"
+```
+
+Demo datasets, seeds, and example configs are documented in
+[`docs/examples.md`](docs/examples.md).
+
+## Architecture
+
+![perf-doctor architecture](assets/architecture.svg)
+
+The deterministic core (stages 1–5) is pure Python with NumPy/SciPy/pandas;
+nothing in it knows or cares whether AI is enabled. The optional AI layer
+(stage 6, dashed) sees only the evidence bundle, the rule engine's diagnosis,
+and the architecture context — never raw time series. Every run is rendered
+to Markdown and persisted as an experiment; `compare` is the only operation
+that can move a hypothesis from `hypothesis` to `validated` or `refuted`.
+
+The diagram source is [`assets/architecture.svg`](assets/architecture.svg).
+For the module-by-module breakdown, inputs/outputs, and stated limitations of
+each stage, see [`docs/architecture.md`](docs/architecture.md) and the
+supporting documents:
+
+- [`docs/evidence-model.md`](docs/evidence-model.md) — evidence categories, attribution, and the AI visibility boundary.
+- [`docs/rules.md`](docs/rules.md) — scoring, promotion, confidence labels, and component archetypes.
+- [`docs/ai-provider.md`](docs/ai-provider.md) — provider contract, grounding validation, retry/fallback behaviour.
+- [`docs/load-testing-integrations.md`](docs/load-testing-integrations.md) — Locust, k6, and Prometheus integration details.
+
+## Key Features
+
+- **Five independent deterministic detectors:** throughput plateau, latency
+  inflection, sustained saturation, statistically significant trends, and
+  Pearson/Spearman correlation with latency.
+- **Evidence bundle with explicit gaps:** supporting evidence,
+  contradictory/missing evidence, elimination evidence
+  (`absence_of_saturation`), and ranked alternative hypotheses.
+- **Rule-based diagnosis that can say "inconclusive":** a primary component
+  is only promoted with at least two independent evidence categories,
+  including at least one direct signal for that component.
+- **Component-aware reasoning:** declared components, kinds, dependencies,
+  metric ownership, and per-metric capacities drive attribution and
+  archetype-specific hypothesis/experiment wording.
+- **Optional grounded AI:** OpenAI-compatible providers; structured JSON
+  output checked by a schema and a code-level grounding validator; one
+  self-correction retry; deterministic fallback on failure.
+- **Built-in synthetic demo scenarios:** five reproducible bottleneck (and
+  inconclusive) cases that exercise the same pipeline as real analyses and
+  back the integration tests.
+- **Experiment persistence and comparison:** each run saves config snapshot,
+  normalized dataset, evidence, diagnosis, and report; `compare` classifies
+  an outcome as `validated`, `refuted`, `unresolved`,
+  `different_bottleneck_emerged`, `baseline_inconclusive`, or
+  `inconclusive`.
+- **Reports for humans and scripts:** Markdown reports, `experiment list/show`,
+  and `--json` output on `analyze`, `compare`, and `experiment show`.
+- **Load-test inputs:** Locust CSV history and k6 NDJSON; Prometheus metrics
+  via `query_range`.
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python 3.12+ (CI matrix: 3.12, 3.13) |
+| CLI | Typer, Rich |
+| Config & schemas | Pydantic v2, PyYAML |
+| Numeric analysis | NumPy, SciPy, pandas |
+| Metrics ingestion | httpx (Prometheus HTTP API) |
+| AI layer (optional) | `AIProvider` abstraction + OpenAI-compatible HTTP endpoint (no vendor SDK) |
+| Reporting & storage | Markdown renderer, local experiment store (JSON + Markdown) |
+| Quality | pytest, pytest-cov, Ruff (lint + format), mypy `--strict` |
+| Packaging & CI | Hatchling, GitHub Actions |
+
+## Quick Start
 
 Requires Python 3.12+.
 
@@ -93,21 +186,22 @@ pip install -e ".[dev]"   # from a checkout, editable install with dev/test deps
 (perf-doctor is not yet published to PyPI; install from a checkout for now.
 See [CHANGELOG.md](CHANGELOG.md) for release history.)
 
-## Quickstart
-
 Try it with zero setup:
 
 ```bash
 perf-doctor demo db_pool_exhaustion
-perf-doctor demo cpu_saturation
-perf-doctor demo kafka_consumer_saturation
-perf-doctor demo slow_downstream_dependency
-perf-doctor demo inconclusive   # perf-doctor also has to be willing to say "not sure yet"
+perf-doctor demo inconclusive
 ```
 
+> Windows note: on terminals using a legacy code page, report output with the
+> Unicode arrow may raise `UnicodeEncodeError`. Run with `PYTHONUTF8=1`
+> (PowerShell: `$env:PYTHONUTF8 = "1"`) or use a UTF-8 terminal.
+
 Against real data, write a project config (see
-[`examples/configs/full.yaml`](examples/configs/full.yaml) for every
-option, annotated):
+[`examples/configs/full.yaml`](examples/configs/full.yaml) for every option,
+annotated; [`examples/configs/minimal.yaml`](examples/configs/minimal.yaml)
+and [`examples/configs/k6.yaml`](examples/configs/k6.yaml) are shorter
+starting points):
 
 ```yaml
 project_name: checkout-service
@@ -152,10 +246,10 @@ perf-doctor compare <baseline-id> <candidate-id>
 ```
 
 `compare` tells you whether the outcome **validated**, **refuted**, or left
-**unresolved** the original hypothesis -- and updates its recorded status
+**unresolved** the original hypothesis — and updates its recorded status
 accordingly.
 
-## Supported inputs
+### Supported inputs
 
 | Load test | Format |
 |---|---|
@@ -168,14 +262,162 @@ accordingly.
 
 More formats are plausible future additions; see
 [`docs/architecture.md`](docs/architecture.md#extensibility) for where they
-would plug in. Out of scope for this project, deliberately: a web UI, a
-built-in load generator, and any form of automated infrastructure changes.
-perf-doctor tells you what to try next; it doesn't try it for you.
+would plug in. Exact commands, parser behaviour, metric naming, capacities,
+and CI usage are documented in
+[`docs/load-testing-integrations.md`](docs/load-testing-integrations.md).
+Out of scope for this project, deliberately: a web UI, a built-in load
+generator, and any form of automated infrastructure changes. perf-doctor
+tells you what to try next; it doesn't try it for you.
+
+## Performance Benchmarks
+
+End-to-end wall time for a fresh CLI process running each built-in demo
+(`python -m perf_doctor.cli.main demo <scenario> ...`), one warm-up followed
+by seven timed runs per scenario on a shared Windows 11 machine (AMD Ryzen AI
+7 445, Python 3.12.10, perf-doctor 1.1.2):
+
+| Scenario | Median | Observed range |
+|---|---:|---:|
+| `db_pool_exhaustion` | 5078.1 ms | 3804.9–7628.1 ms |
+| `cpu_saturation` | 3614.8 ms | 3235.7–4266.7 ms |
+| `kafka_consumer_saturation` | 4641.7 ms | 3106.4–5262.2 ms |
+| `slow_downstream_dependency` | 4951.5 ms | 3675.8–6672.3 ms |
+| `inconclusive` | 4081.3 ms | 3706.4–7398.6 ms |
+
+The measurement includes interpreter startup and imports, synthetic data
+generation, analysis, diagnosis, report rendering, and experiment
+persistence. The spread was high on the shared machine, so treat this as an
+order-of-magnitude cold-start indication. It is a benchmark of the demo
+tooling, not of production workloads. Methodology, environment, caveats, the
+raw JSON, and the reproduction script are in
+[`docs/benchmarks.md`](docs/benchmarks.md)
+([`docs/benchmark-results.json`](docs/benchmark-results.json),
+[`scripts/benchmark_demos.py`](scripts/benchmark_demos.py)):
+
+```bash
+python scripts/benchmark_demos.py --runs 7 --json docs/benchmark-results.json
+```
+
+## Testing
+
+```bash
+pip install -e ".[dev]"
+pytest
+ruff check src tests
+ruff format --check src tests
+mypy src/perf_doctor
+```
+
+The suite contains 132 tests (unit tests for every parser, detector, AI
+grounding rule, report renderer, experiment store, and CLI, plus end-to-end
+integration tests over the five synthetic scenarios). At the time of writing,
+`pytest` passes all 132 tests, `ruff check` reports no issues, the format
+check passes, and `mypy --strict` reports no issues in 57 source files on
+Python 3.12.10 / Windows 11. GitHub Actions CI runs the same checks with
+coverage on Python 3.12 and 3.13 (see
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+## Design Decisions & Trade-offs
+
+- **Deterministic core first.** The statistical engine, evidence builder, and
+  rule engine are complete without AI and are what the AI layer is bounded
+  by. Trade-off: the tool leans on user-declared architecture and metric
+  ownership rather than auto-discovering topology.
+- **Multiple independent signals over single-metric rules.** High
+  utilization, a strong correlation, or a plateau alone is not enough to
+  name a component. Trade-off: genuinely obvious bottlenecks can appear as
+  low-confidence or inconclusive until enough independent signals are
+  present.
+- **Explicit evidence, missing evidence, and alternatives.** Every report
+  carries contradictory/missing evidence and non-promoted candidates instead
+  of hiding uncertainty. Trade-off: reports are longer than a one-line
+  verdict, and confidence labels are coarse (high/medium/low from category
+  counts).
+- **AI as a bounded interpreter.** AI sees only computed evidence, the rule
+  engine's diagnosis, and the architecture context, never raw series. It may
+  refine or choose among existing candidates, and grounding checks validate
+  structured fields. Trade-off: grounding does not validate free-text
+  claims, and an AI failure falls back to the deterministic result by design.
+- **Hypotheses, not facts.** A hypothesis stays `hypothesis` until a
+  baseline-vs-candidate comparison classifies the outcome. Trade-off:
+  comparison is outcome-based and does not know what change was actually
+  made — that context lives in the label you give each run.
+- **Typed, single-responsibility modules.** Ingestion, time-series models,
+  detectors, evidence, diagnosis, AI, experiments, report, and CLI have
+  explicit boundaries; new load-test formats, metrics backends, AI providers,
+  and archetypes plug in at defined extension points.
+- **Simple, explainable thresholds.** Thresholds are global defaults with
+  per-metric overrides rather than opaque auto-tuning; defaults were
+  calibrated against the built-in synthetic scenarios.
+- **Small, local footprint.** Files, Prometheus, and an optional HTTP AI
+  endpoint are the only external surfaces; no database, web service, or
+  built-in load generator is required.
+
+## Known Limitations
+
+- **Built-in demo data is synthetic.** The five scenarios are
+  piecewise-linear caricatures with seeded noise, tuned to exercise the
+  detectors at default thresholds. They are not queueing simulations or
+  measurements of any real system, and their magnitudes should not be read
+  as realistic.
+- **Load-test coverage is narrow.** Locust CSV only reads `Aggregated` rows
+  and discards per-endpoint rows; k6 NDJSON consumes only the four standard
+  HTTP metrics (`http_reqs`, `http_req_duration`, `http_req_failed`, `vus`),
+  ignores custom metrics, and uses a fixed one-second bucket width in v1.
+- **Prometheus is the only metrics backend.** Collection uses sequential
+  `/api/v1/query_range` calls; there is no instant-query support. Multiple
+  label series returned by a query are summed per timestamp, so queries are
+  expected to aggregate correctly.
+- **Metrics without declared capacities are treated as 0–1 ratios.** An
+  unbounded wait-time or lag metric can therefore show a "saturation"
+  percentage far above 100% — the sample report records a peak of 7990% for
+  `db_pool_wait_time_ms`, which has no declared capacity. Declare
+  `metric_capacities` or per-metric thresholds where scale matters; the
+  engine still requires multiple independent categories before promotion.
+- **Trend categories rely on metric-name heuristics** (`lag`/`queue`/
+  `depth`/`backlog`, `wait`, `error_rate`); other names land in the generic
+  `resource_trend` bucket.
+- **AI grounding checks structured fields, not free text.** The AI layer is
+  also optional, deterministic-fallback-safe, and currently ships only an
+  OpenAI-compatible provider. Demo runs never use AI.
+- **Comparison has no change log.** `compare` classifies outcomes from
+  metrics and evidence; it cannot verify what was actually changed between
+  runs.
+- **Single-file configuration.** There is no multi-file include/inheritance;
+  all settings live in one YAML file.
+- **Windows console encoding.** On a legacy code page, printing the report's
+  Unicode arrow raised `UnicodeEncodeError` in our environment unless
+  `PYTHONUTF8=1` was set. No code change for this is included in this
+  repository update.
+- **Artifacts are demo-scale.** The benchmark in this README measures only
+  the built-in demos on one machine; it is not a performance characterization
+  of large real inputs. The project is not yet published to PyPI.
+
+## Roadmap
+
+Rough, not a promise — see [`docs/ROADMAP.md`](docs/ROADMAP.md) for the
+current list.
+
+- **Likely:** Gatling load-test support, per-endpoint Locust/k6 breakdowns, a
+  `perf-doctor init` command to scaffold a starter config.
+- **Under consideration:** additional metrics backends (e.g. CloudWatch,
+  Datadog) behind the existing `MetricsCollector` interface, and multi-cause
+  hypotheses.
+- **Explicitly out of scope:** a web UI, a built-in load generator, and
+  automated infrastructure changes.
 
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — the pipeline, module by
   module, with responsibilities/inputs/outputs/limitations for each stage.
+- [`docs/examples.md`](docs/examples.md) — built-in demo datasets, example
+  configs, artifact provenance, and an end-to-end walkthrough.
+- [`examples/bottleneck-detection.md`](examples/bottleneck-detection.md) — worked
+  example reading the evidence in the sample report.
+- [`docs/load-testing-integrations.md`](docs/load-testing-integrations.md) —
+  Locust, k6, Prometheus, and CI integration.
+- [`docs/benchmarks.md`](docs/benchmarks.md) — benchmark methodology,
+  environment, results, and reproduction steps.
 - [`docs/evidence-model.md`](docs/evidence-model.md) — what counts as
   evidence, how signals become evidence items, and the AI visibility
   boundary.
@@ -183,6 +425,12 @@ perf-doctor tells you what to try next; it doesn't try it for you.
   scores candidate components and decides when it doesn't know yet.
 - [`docs/ai-provider.md`](docs/ai-provider.md) — the `AIProvider`
   abstraction, the strict output contract, and grounding validation.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — short repo-root pointer to the
+  architecture documentation and diagram.
+- [`examples/README.md`](examples/README.md) — map of the example artifacts
+  and configs.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, design principles, and PR
+  checks.
 
 ## FAQ
 
@@ -198,26 +446,14 @@ Because "the CPU graph looks high" is not evidence of a bottleneck on its
 own, and an LLM handed raw dashboards has no way to know that, or to tell
 you what would prove it wrong. perf-doctor's rule engine requires multiple
 independent signals before naming a bottleneck, and every hypothesis comes
-with a concrete next experiment -- see [`docs/rules.md`](docs/rules.md).
+with a concrete next experiment — see [`docs/rules.md`](docs/rules.md).
 
 **Does perf-doctor make infrastructure changes for me?**
 No, and it won't. It recommends the smallest next experiment; you decide
 whether and how to run it.
 
 **Can I use it without any AI provider at all?**
-Yes -- that's the default. `ai.enabled` is `false` unless you turn it on.
-
-## Development
-
-```bash
-pip install -e ".[dev]"
-pytest
-ruff check src tests
-ruff format src tests
-mypy src/perf_doctor
-```
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Yes — that's the default. `ai.enabled` is `false` unless you turn it on.
 
 ## License
 

@@ -7,7 +7,7 @@ please keep that in mind for both bug fixes and new features.
 ## Setup
 
 ```bash
-git clone https://github.com/altikhonov/perf-doctor.git
+git clone https://github.com/alxtikhonov/perf_doctor.git
 cd perf-doctor
 python3.12 -m venv .venv
 source .venv/bin/activate
