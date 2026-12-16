@@ -5,6 +5,8 @@ This file is kept short on purpose and points to
 breakdown. It exists mainly so the pipeline shape is visible from the repo
 root without opening `docs/`.
 
+![perf-doctor architecture](assets/architecture.svg)
+
 ```
 Load Test Results ──┐
                      ├──▶ Time Normalization ──▶ Deterministic Performance Analysis

@@ -1,0 +1,33 @@
+# Example config for a checkout service whose load test was run with k6.
+# Produce the input with:
+#   k6 run --out json=results/k6_results.json loadtest.js
+#
+# See docs/load-testing-integrations.md for what the k6 parser reads and
+# docs/architecture.md for the pipeline this config drives.
+
+project_name: checkout-service-k6
+
+load_test:
+  format: k6_json
+  path: ./results/k6_results.json
+
+prometheus:
+  base_url: http://localhost:9090
+  step_seconds: 15
+  timeout_seconds: 30
+  queries:
+    cpu_utilization: 'avg(rate(process_cpu_seconds_total{job="checkout"}[1m]))'
+    db_pool_active_connections: 'db_pool_active_connections{job="checkout"}'
+
+architecture:
+  components:
+    - name: checkout_service
+      kind: application
+      metrics: [cpu_utilization]
+
+    - name: db_pool
+      kind: connection_pool
+      depends_on: [postgres]
+      metrics: [db_pool_active_connections]
+      metric_capacities:
+        db_pool_active_connections: 50

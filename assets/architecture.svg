@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1320" viewBox="0 0 1440 1320" role="img" aria-labelledby="title desc">
+  <title id="title">perf-doctor architecture</title>
+  <desc id="desc">Pipeline diagram: load-test results and Prometheus metrics pass through ingestion, time normalization, five deterministic detectors, evidence building, and rule-based diagnosis. An optional grounded AI layer sits between diagnosis and the engineering hypothesis. The hypothesis is rendered into a Markdown report and persisted as an experiment, which can later be compared against a candidate run.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#059669"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b45309"/>
+    </marker>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+    </pattern>
+    <filter id="shadow" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <style>
+      text { font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif; fill: #0f172a; }
+      .mono { font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+      .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 2.2px; fill: #2563eb; }
+      .title { font-size: 30px; font-weight: 700; letter-spacing: -0.4px; }
+      .subtitle { font-size: 14.5px; fill: #475569; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .box-title { font-size: 15.5px; font-weight: 700; }
+      .body { font-size: 12.5px; fill: #475569; }
+      .small { font-size: 11px; fill: #64748b; }
+      .chip { fill: #f8fafc; stroke: #dbe3ee; stroke-width: 1; }
+      .chip-title { font-size: 12.5px; font-weight: 700; fill: #1e293b; }
+      .chip-sub { font-size: 10px; fill: #64748b; }
+      .stage-num { font-size: 12px; font-weight: 700; fill: #2563eb; }
+      .flow { fill: none; stroke: #64748b; stroke-width: 1.8; marker-end: url(#arrow); }
+      .flow-green { fill: none; stroke: #059669; stroke-width: 1.8; marker-end: url(#arrowGreen); }
+      .flow-amber { fill: none; stroke: #b45309; stroke-width: 1.8; marker-end: url(#arrowAmber); }
+      .flow-dashed { fill: none; stroke: #b45309; stroke-width: 1.8; stroke-dasharray: 6 5; marker-end: url(#arrowAmber); }
+      .flow-feedback { fill: none; stroke: #059669; stroke-width: 1.6; stroke-dasharray: 5 4; marker-end: url(#arrowGreen); }
+    </style>
+  </defs>
+
+  <rect width="1440" height="1320" fill="#f8fafc"/>
+  <rect width="1440" height="1320" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- Header -->
+  <text x="64" y="44" class="eyebrow">PERF-DOCTOR · ARCHITECTURE</text>
+  <text x="64" y="84" class="title">AI-Assisted Performance Diagnostics</text>
+  <text x="64" y="110" class="subtitle">Deterministic evidence pipeline with an optional, grounded AI layer — and experiments that validate hypotheses.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1000" y="38" width="376" height="58" rx="10" class="box"/>
+  </g>
+  <circle cx="1024" cy="58" r="5" fill="#059669"/>
+  <text x="1038" y="62" class="small" style="font-size:11.5px">Deterministic path · always runs</text>
+  <rect x="1018" y="74" width="12" height="10" rx="2" fill="#fffbeb" stroke="#b45309" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <text x="1038" y="83" class="small" style="font-size:11.5px">Optional AI layer · grounded, opt-in</text>
+
+  <!-- Inputs -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="140" width="400" height="90" rx="12" class="box"/>
+    <rect x="520" y="140" width="400" height="90" rx="12" class="box"/>
+    <rect x="976" y="140" width="400" height="90" rx="12" class="box"/>
+  </g>
+  <rect x="64" y="158" width="4" height="54" rx="2" fill="#2563eb"/>
+  <text x="88" y="170" class="box-title">Load-test results</text>
+  <text x="88" y="194" class="body">Locust stats-history CSV (Aggregated rows)</text>
+  <text x="88" y="214" class="body">k6 NDJSON (http_* metrics + vus)</text>
+
+  <rect x="520" y="158" width="4" height="54" rx="2" fill="#7c3aed"/>
+  <text x="544" y="170" class="box-title">Prometheus metrics</text>
+  <text x="544" y="194" class="body">/api/v1/query_range over the run window</text>
+  <text x="544" y="214" class="body">named PromQL queries declared in config</text>
+
+  <rect x="976" y="158" width="4" height="54" rx="2" fill="#0891b2"/>
+  <text x="1000" y="170" class="box-title">Project config (YAML)</text>
+  <text x="1000" y="194" class="body">architecture: components, metrics, capacities</text>
+  <text x="1000" y="214" class="body">thresholds · resampling · AI opt-in (off by default)</text>
+
+  <path d="M 264 230 L 264 264" class="flow"/>
+  <path d="M 720 230 L 720 264" class="flow"/>
+  <path d="M 1176 230 L 1176 264" class="flow"/>
+
+  <!-- 1. Ingestion -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="268" width="1312" height="92" rx="14" class="box"/>
+  </g>
+  <rect x="64" y="290" width="5" height="48" rx="2.5" fill="#2563eb"/>
+  <text x="92" y="300" class="box-title"><tspan class="stage-num">1 · </tspan>Ingestion — source-specific adapters</text>
+  <text x="92" y="325" class="body"><tspan class="mono">LocustCsvParser</tspan> · <tspan class="mono">K6JsonParser</tspan> → WorkloadDataset (throughput, latency percentiles, errors, users)</text>
+  <text x="92" y="345" class="body"><tspan class="mono">PrometheusCollector</tspan> (retries, finite-sample filtering) → MetricsDataset · no metrics server → load-test data only, with a warning</text>
+
+  <path d="M 720 360 L 720 386" class="flow"/>
+
+  <!-- 2. Normalization -->
+  <g filter="url(#shadow)">
+    <rect x="220" y="390" width="1000" height="76" rx="14" class="box"/>
+  </g>
+  <rect x="220" y="410" width="5" height="36" rx="2.5" fill="#2563eb"/>
+  <text x="248" y="420" class="box-title"><tspan class="stage-num">2 · </tspan>Time normalization</text>
+  <text x="248" y="444" class="body">Resample workload + metrics onto one regular grid · limited interpolation · intersect their time windows → NormalizedDataset</text>
+
+  <path d="M 720 466 L 720 492" class="flow"/>
+
+  <!-- 3. Deterministic analysis -->
+  <g filter="url(#shadow)">
+    <rect x="160" y="496" width="1120" height="142" rx="14" class="box"/>
+  </g>
+  <rect x="160" y="516" width="5" height="40" rx="2.5" fill="#2563eb"/>
+  <text x="188" y="527" class="box-title"><tspan class="stage-num">3 · </tspan>Deterministic analysis — five independent detectors</text>
+  <text x="1248" y="527" class="small" text-anchor="end">pure Python · NumPy/SciPy/pandas</text>
+
+  <g>
+    <rect x="188" y="548" width="200" height="48" rx="9" class="chip"/>
+    <text x="288" y="568" text-anchor="middle" class="chip-title">throughput plateau</text>
+    <text x="288" y="584" text-anchor="middle" class="chip-sub">quantile-binned slope ratio</text>
+
+    <rect x="400" y="548" width="200" height="48" rx="9" class="chip"/>
+    <text x="500" y="568" text-anchor="middle" class="chip-title">latency inflection</text>
+    <text x="500" y="584" text-anchor="middle" class="chip-sub">sustained slope acceleration</text>
+
+    <rect x="612" y="548" width="200" height="48" rx="9" class="chip"/>
+    <text x="712" y="568" text-anchor="middle" class="chip-title">saturation</text>
+    <text x="712" y="584" text-anchor="middle" class="chip-sub">vs. capacity or 0–1 ratio</text>
+
+    <rect x="824" y="548" width="200" height="48" rx="9" class="chip"/>
+    <text x="924" y="568" text-anchor="middle" class="chip-title">trend</text>
+    <text x="924" y="584" text-anchor="middle" class="chip-sub">regression + slope filter</text>
+
+    <rect x="1036" y="548" width="216" height="48" rx="9" class="chip"/>
+    <text x="1144" y="568" text-anchor="middle" class="chip-title">correlation</text>
+    <text x="1144" y="584" text-anchor="middle" class="chip-sub">Pearson + Spearman vs. p95</text>
+  </g>
+  <text x="270" y="622" class="small">AnalysisResult: flat, typed signals — each detector's thresholds and limitations are documented</text>
+
+  <path d="M 720 638 L 720 664" class="flow"/>
+  <text x="734" y="655" class="small">AnalysisResult</text>
+
+  <!-- 4. Evidence -->
+  <g filter="url(#shadow)">
+    <rect x="220" y="668" width="1000" height="86" rx="14" class="box"/>
+  </g>
+  <rect x="220" y="688" width="5" height="46" rx="2.5" fill="#2563eb"/>
+  <text x="248" y="699" class="box-title"><tspan class="stage-num">4 · </tspan>Evidence builder</text>
+  <text x="248" y="724" class="body">Signals + architecture config → EvidenceBundle: categorized, component-attributed items (supporting, elimination, contradictory/missing)</text>
+  <text x="248" y="743" class="small">This bundle — not raw time series — is the boundary the optional AI layer is allowed to see.</text>
+
+  <path d="M 720 754 L 720 780" class="flow"/>
+
+  <!-- 5. Rule-based diagnosis -->
+  <g filter="url(#shadow)">
+    <rect x="160" y="784" width="1120" height="112" rx="14" fill="#f0fdf4" stroke="#10b981" stroke-width="1.6"/>
+  </g>
+  <rect x="160" y="804" width="5" height="46" rx="2.5" fill="#059669"/>
+  <text x="188" y="815" class="box-title" style="fill:#065f46"><tspan class="stage-num" style="fill:#059669">5 · </tspan>Rule-based diagnosis — always runs, even with AI disabled</text>
+  <text x="188" y="840" class="body" style="fill:#334155">Scores each declared component · needs ≥2 independent evidence categories and at least one direct signal · promotes candidates</text>
+  <text x="188" y="861" class="body" style="fill:#334155">with high/medium/low confidence · keeps ranked alternatives · reports an honest inconclusive result when nothing qualifies</text>
+  <text x="188" y="881" class="small" style="fill:#047857">DiagnosisResult: primary hypothesis + alternatives + recommended validation experiment (variables to hold, metrics, right/wrong outcomes)</text>
+
+  <!-- Optional AI layer -->
+  <path d="M 720 896 L 720 924" class="flow-dashed"/>
+  <text x="734" y="914" class="small" style="fill:#b45309">ai.enabled: true (opt-in)</text>
+
+  <g filter="url(#shadow)">
+    <rect x="280" y="928" width="880" height="104" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" stroke-dasharray="7 5"/>
+  </g>
+  <text x="308" y="957" class="box-title" style="fill:#92400e">Optional AI analysis — grounded, bounded, never the only source of a finding</text>
+  <text x="308" y="982" class="body" style="fill:#57534e">Sees only AIAnalysisRequest: evidence bundle + deterministic diagnosis + architecture (no raw time series, no new candidates)</text>
+  <text x="308" y="1003" class="body" style="fill:#57534e">Structured JSON schema → grounding validation → one retry; on failure, fall back to the deterministic hypothesis</text>
+  <text x="308" y="1022" class="small" style="fill:#92400e">Provider: OpenAI-compatible HTTP endpoint · the deterministic path (--no-ai) never imports this layer</text>
+
+  <!-- deterministic bypass -->
+  <path d="M 160 828 L 112 828 L 112 1070 L 252 1070" class="flow-green"/>
+  <text x="122" y="950" class="small" style="fill:#047857">deterministic</text>
+  <text x="122" y="964" class="small" style="fill:#047857">path (--no-ai)</text>
+
+  <path d="M 720 1032 L 720 1058" class="flow"/>
+
+  <!-- 6. Hypothesis -->
+  <g filter="url(#shadow)">
+    <rect x="260" y="1062" width="920" height="74" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+  </g>
+  <text x="288" y="1091" class="box-title" style="fill:#1e3a8a"><tspan class="stage-num">6 · </tspan>Engineering hypothesis</text>
+  <text x="288" y="1116" class="body" style="fill:#334155">status: hypothesis · confidence · supporting &amp; contradictory evidence · alternatives · recommended validation experiment</text>
+
+  <!-- 7. Report and store -->
+  <path d="M 420 1136 L 420 1162" class="flow"/>
+  <g filter="url(#shadow)">
+    <rect x="160" y="1166" width="520" height="92" rx="14" class="box"/>
+  </g>
+  <rect x="160" y="1186" width="5" height="52" rx="2.5" fill="#2563eb"/>
+  <text x="188" y="1197" class="box-title"><tspan class="stage-num">7 · </tspan>Report + experiment store</text>
+  <text x="188" y="1222" class="body">Markdown report (terminal / PR / retro) · <tspan class="mono">--json</tspan> summary</text>
+  <text x="188" y="1242" class="body">Saved experiment directory: <tspan class="mono">manifest.json</tspan> · <tspan class="mono">dataset.json</tspan> · <tspan class="mono">report.md</tspan></text>
+
+  <!-- 8. Compare -->
+  <path d="M 680 1212 L 762 1212" class="flow"/>
+  <g filter="url(#shadow)">
+    <rect x="766" y="1166" width="514" height="92" rx="14" class="box"/>
+  </g>
+  <rect x="766" y="1186" width="5" height="52" rx="2.5" fill="#059669"/>
+  <text x="794" y="1197" class="box-title"><tspan class="stage-num" style="fill:#059669">8 · </tspan>Compare experiments</text>
+  <text x="794" y="1222" class="body">Baseline vs. candidate → validated · refuted · unresolved</text>
+  <text x="794" y="1242" class="body">different_bottleneck_emerged · baseline_inconclusive · inconclusive</text>
+
+  <!-- Feedback from compare to hypothesis -->
+  <path d="M 1023 1166 L 1023 1140" class="flow-feedback"/>
+  <text x="1035" y="1158" class="small" style="fill:#047857">updates hypothesis status</text>
+
+  <!-- Footer -->
+  <text x="720" y="1292" text-anchor="middle" class="small" style="font-size:11.5px"><tspan class="mono">perf-doctor analyze --config &lt;yaml&gt; [--no-ai]</tspan> · <tspan class="mono">perf-doctor demo &lt;scenario&gt;</tspan> · <tspan class="mono">perf-doctor experiment list|show</tspan> · <tspan class="mono">perf-doctor compare &lt;baseline&gt; &lt;candidate&gt;</tspan></text>
+  <text x="720" y="1310" text-anchor="middle" class="small">Demo path: <tspan class="mono">demo</tspan> injects a built-in synthetic workload + metrics + architecture at stage 2 and runs the same deterministic pipeline, with AI disabled.</text>
+</svg>

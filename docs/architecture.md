@@ -6,6 +6,8 @@ dictionaries or DataFrames across a module boundary that isn't explicitly
 documented to accept one. This document walks the pipeline stage by stage,
 matching the package layout under `src/perf_doctor/`.
 
+![perf-doctor architecture](../assets/architecture.svg)
+
 ```
 Load Test Results ──┐
                      ├──▶ Time Normalization ──▶ Deterministic Performance Analysis
