@@ -1,0 +1,58 @@
+{
+  "created_at": "2026-12-16T08:46:11.602696+00:00",
+  "method": {
+    "command": "python -m perf_doctor.cli.main demo <scenario> --experiments-dir <temp>",
+    "warmup_runs": 1,
+    "timed_runs": 7,
+    "metric": "wall-clock seconds per fresh process; median reported"
+  },
+  "environment": {
+    "perf_doctor": "1.1.2",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 26 Model 104 Stepping 0, AuthenticAMD"
+  },
+  "results": {
+    "db_pool_exhaustion": {
+      "runs": 7,
+      "median_ms": 5078.1,
+      "min_ms": 3804.9,
+      "max_ms": 7628.1,
+      "mean_ms": 5452.4,
+      "stdev_ms": 1389.3
+    },
+    "cpu_saturation": {
+      "runs": 7,
+      "median_ms": 3614.8,
+      "min_ms": 3235.7,
+      "max_ms": 4266.7,
+      "mean_ms": 3720.6,
+      "stdev_ms": 354.7
+    },
+    "kafka_consumer_saturation": {
+      "runs": 7,
+      "median_ms": 4641.7,
+      "min_ms": 3106.4,
+      "max_ms": 5262.2,
+      "mean_ms": 4498.3,
+      "stdev_ms": 688.7
+    },
+    "slow_downstream_dependency": {
+      "runs": 7,
+      "median_ms": 4951.5,
+      "min_ms": 3675.8,
+      "max_ms": 6672.3,
+      "mean_ms": 5257.8,
+      "stdev_ms": 1084.6
+    },
+    "inconclusive": {
+      "runs": 7,
+      "median_ms": 4081.3,
+      "min_ms": 3706.4,
+      "max_ms": 7398.6,
+      "mean_ms": 4687.3,
+      "stdev_ms": 1299.4
+    }
+  }
+}
