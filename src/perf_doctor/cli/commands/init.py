@@ -41,9 +41,7 @@ def init(
     path: Path = typer.Argument(
         Path("perf-doctor.yaml"), help="Where to write the starter config."
     ),
-    force: bool = typer.Option(
-        False, "--force", help="Overwrite the file if it already exists."
-    ),
+    force: bool = typer.Option(False, "--force", help="Overwrite the file if it already exists."),
 ) -> None:
     """Write a starter project config you can edit, then pass to `analyze`."""
     if path.exists() and not force:
