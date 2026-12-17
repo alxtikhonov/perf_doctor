@@ -110,6 +110,35 @@ def test_experiment_list_on_empty_directory(tmp_path: Path) -> None:
     assert "No experiments found" in result.output
 
 
+def test_experiment_list_json_empty_directory(tmp_path: Path) -> None:
+    empty_dir = tmp_path / "empty"
+    result = runner.invoke(
+        app, ["experiment", "list", "--experiments-dir", str(empty_dir), "--json"]
+    )
+    assert result.exit_code == 0
+    assert json.loads(result.output) == []
+
+
+def test_experiment_list_json_output(tmp_path: Path) -> None:
+    load_test_path = tmp_path / "stats_history.csv"
+    _write_locust_csv(load_test_path)
+    config_path = tmp_path / "config.yaml"
+    _write_config(config_path, load_test_path)
+    experiments_dir = tmp_path / "experiments"
+
+    runner.invoke(app, ["analyze", "--config", str(config_path), "--label", "run1"])
+    runner.invoke(app, ["analyze", "--config", str(config_path), "--label", "run2"])
+
+    result = runner.invoke(
+        app, ["experiment", "list", "--experiments-dir", str(experiments_dir), "--json"]
+    )
+    assert result.exit_code == 0
+    payload = json.loads(result.output)
+    assert len(payload) == 2
+    assert {entry["label"] for entry in payload} == {"run1", "run2"}
+    assert all(entry["project_name"] == "cli-test-project" for entry in payload)
+
+
 def test_analyze_end_to_end_with_locust_csv(tmp_path: Path) -> None:
     load_test_path = tmp_path / "stats_history.csv"
     _write_locust_csv(load_test_path)

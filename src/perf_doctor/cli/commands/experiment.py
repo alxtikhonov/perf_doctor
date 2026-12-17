@@ -30,12 +30,22 @@ console = Console()
 @app.command("list")
 def list_experiments(
     experiments_dir: Path = typer.Option(Path("./experiments"), "--experiments-dir"),
+    json_output: bool = typer.Option(
+        False, "--json", help="Print the experiment list as JSON for scripts and pipelines."
+    ),
 ) -> None:
     """List every experiment stored under the given directory."""
     store = ExperimentStore(experiments_dir)
     summaries = store.list()
     if not summaries:
-        console.print(f"No experiments found under {experiments_dir}.")
+        if json_output:
+            console.print_json(data=[])
+        else:
+            console.print(f"No experiments found under {experiments_dir}.")
+        return
+
+    if json_output:
+        console.print_json(data=[summary.model_dump(mode="json") for summary in summaries])
         return
 
     table = Table("ID", "Project", "Label", "Component", "Confidence", "Created")
