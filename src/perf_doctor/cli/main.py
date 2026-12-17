@@ -10,6 +10,7 @@ Commands
 --------
 - ``analyze``: run the full pipeline (deterministic, plus optional AI)
   against a project config and persist the result as an experiment.
+- ``init``: write a starter project config.
 - ``demo``: run one of the five built-in synthetic scenarios through the
   same pipeline, no real load test or Prometheus required.
 - ``experiment list`` / ``experiment show``: inspect stored experiments.
@@ -24,6 +25,7 @@ import typer
 
 from perf_doctor import __version__
 from perf_doctor.cli.commands import analyze, compare, demo, experiment
+from perf_doctor.cli.commands import init as init_cmd
 
 app = typer.Typer(
     name="perf-doctor",
@@ -32,6 +34,7 @@ app = typer.Typer(
 )
 
 app.command("analyze")(analyze.analyze)
+app.command("init")(init_cmd.init)
 app.command("demo")(demo.demo)
 app.command("compare")(compare.compare)
 app.add_typer(experiment.app, name="experiment", help="Inspect stored experiments.")

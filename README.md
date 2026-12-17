@@ -231,6 +231,7 @@ architecture:
 Then:
 
 ```bash
+perf-doctor init                     # writes a starter perf-doctor.yaml to edit
 perf-doctor analyze --config perf-doctor.yaml --label baseline
 perf-doctor analyze --config perf-doctor.yaml --no-ai   # force deterministic-only, regardless of config
 perf-doctor experiment list

@@ -6,7 +6,6 @@ are started.
 ## Likely
 - Additional load-test format: Gatling.
 - Per-endpoint (not just aggregate) breakdown for Locust/k6 parsers.
-- A `perf-doctor init` command scaffolding a starter project config.
 
 ## Under consideration
 - Additional metrics backends beyond Prometheus (e.g. CloudWatch,
