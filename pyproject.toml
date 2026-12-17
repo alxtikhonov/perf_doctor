@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [
-    { name = "Al Tikhonov", email = "alasdair.thichonov@outlook.com" }
+    { name = "Al Tikhonou", email = "alasdair.thichonov@outlook.com" }
 ]
 keywords = ["performance", "load-testing", "observability", "prometheus", "diagnostics"]
 classifiers = [
