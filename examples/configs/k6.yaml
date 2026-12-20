@@ -10,6 +10,7 @@ project_name: checkout-service-k6
 load_test:
   format: k6_json
   path: ./results/k6_results.json
+  bucket_seconds: 5  # aggregation bucket width in seconds (default 1)
 
 prometheus:
   base_url: http://localhost:9090

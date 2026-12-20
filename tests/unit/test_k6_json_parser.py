@@ -41,3 +41,11 @@ def test_non_positive_bucket_seconds_rejected_at_construction() -> None:
 
     with pytest.raises(ValueError, match="bucket_seconds"):
         K6JsonParser(bucket_seconds=-5)
+
+
+def test_get_parser_passes_configured_bucket_seconds() -> None:
+    from perf_doctor.ingestion.loadtest import get_parser
+
+    parser = get_parser("k6_json", bucket_seconds=5)
+    assert isinstance(parser, K6JsonParser)
+    assert parser.bucket_seconds == 5

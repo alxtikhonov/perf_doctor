@@ -61,6 +61,7 @@ Point the config at that file:
 load_test:
   format: k6_json
   path: ./results/k6_results.json
+  bucket_seconds: 5   # optional; bucket width in seconds (default 1)
 ```
 
 Parser details:
@@ -68,12 +69,13 @@ Parser details:
 - Reads newline-delimited JSON `Point` events for `http_reqs`,
   `http_req_duration`, `http_req_failed`, and `vus`. Custom metrics are
   ignored in v1; malformed lines are skipped.
-- Points are bucketed into one-second buckets, then reduced: `http_reqs`
+- Points are bucketed into `bucket_seconds` buckets, then reduced: `http_reqs`
   count / bucket width → `throughput_rps`; per-bucket percentiles of
   `http_req_duration` → p50/p90/p95/p99; mean `http_req_failed` →
   `error_rate`; last `vus` value → `active_users`.
-- The bucket width is not yet exposed in YAML; `K6JsonParser`'s default is
-  one second. With low request rates, per-bucket percentiles can be noisy.
+- `load_test.bucket_seconds` sets the bucket width for the k6 parser: a
+  positive integer, default 1. With low request rates, per-bucket percentiles
+  from a 1 s bucket can be noisy; a wider bucket gives steadier percentiles.
 - The file needs `http_reqs` points or the parser stops with a clear error.
 
 ## Prometheus

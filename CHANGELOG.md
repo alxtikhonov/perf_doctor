@@ -5,6 +5,11 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- `load_test.bucket_seconds` exposes the k6 parser's aggregation bucket width
+  in YAML (`perf-doctor analyze` passes it to the parser). Defaults to 1 s and
+  must be positive; Locust CSV is already aggregated and ignores it.
+
 ## [1.1.2] - 2026-06-11
 
 ### Fixed

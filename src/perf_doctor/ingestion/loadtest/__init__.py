@@ -10,14 +10,20 @@ _PARSERS: dict[str, type[LoadTestParser]] = {
 }
 
 
-def get_parser(format_name: str) -> LoadTestParser:
-    """Return a parser instance for the given logical format name."""
+def get_parser(format_name: str, *, bucket_seconds: int = 1) -> LoadTestParser:
+    """Return a parser instance for the given logical format name.
+
+    ``bucket_seconds`` only affects the raw-point k6 parser; Locust CSV is
+    already aggregated by Locust and ignores it.
+    """
     try:
         parser_cls = _PARSERS[format_name]
     except KeyError as exc:
         raise UnsupportedLoadTestFormatError(
             f"Unsupported load-test format {format_name!r}. Supported: {sorted(_PARSERS)}"
         ) from exc
+    if format_name == "k6_json":
+        return K6JsonParser(bucket_seconds=bucket_seconds)
     return parser_cls()
 
 

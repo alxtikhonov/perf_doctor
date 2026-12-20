@@ -43,6 +43,9 @@ class LoadTestSourceConfig(BaseModel):
 
     format: Literal["locust_csv", "k6_json"]
     path: Path
+    #: Bucket width for raw-point formats (k6 JSON). Pre-aggregated Locust CSV
+    #: ignores it. Defaults to 1 second.
+    bucket_seconds: int = Field(default=1, gt=0)
 
 
 class PrometheusSourceConfig(BaseModel):

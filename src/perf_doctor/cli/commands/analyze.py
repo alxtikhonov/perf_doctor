@@ -157,7 +157,7 @@ def _warn_on_unqueried_metrics(config: AppConfig) -> None:
 
 def _parse_load_test_or_exit(config: AppConfig) -> WorkloadDataset:
     try:
-        parser = get_parser(config.load_test.format)
+        parser = get_parser(config.load_test.format, bucket_seconds=config.load_test.bucket_seconds)
         return parser.parse(config.load_test.path)
     except (UnsupportedLoadTestFormatError, LoadTestParseError) as exc:
         console.print(f"[red]Failed to parse load-test results:[/red] {exc}")

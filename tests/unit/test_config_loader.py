@@ -152,3 +152,39 @@ def test_prometheus_config_rejects_non_positive_step_and_timeout() -> None:
         PrometheusSourceConfig(base_url="http://localhost:9090", step_seconds=0)
     with pytest.raises(ValidationError):
         PrometheusSourceConfig(base_url="http://localhost:9090", timeout_seconds=-1)
+
+
+def test_k6_bucket_seconds_is_configurable_and_validated(tmp_path) -> None:
+    cfg_path = tmp_path / "k6.yaml"
+    cfg_path.write_text(
+        """
+project_name: bucket-test
+load_test:
+  format: k6_json
+  path: ./results.json
+  bucket_seconds: 5
+"""
+    )
+    assert load_config(cfg_path).load_test.bucket_seconds == 5
+
+    cfg_path.write_text(
+        """
+project_name: bucket-test
+load_test:
+  format: k6_json
+  path: ./results.json
+"""
+    )
+    assert load_config(cfg_path).load_test.bucket_seconds == 1
+
+    cfg_path.write_text(
+        """
+project_name: bucket-test
+load_test:
+  format: k6_json
+  path: ./results.json
+  bucket_seconds: 0
+"""
+    )
+    with pytest.raises(ConfigError):
+        load_config(cfg_path)
