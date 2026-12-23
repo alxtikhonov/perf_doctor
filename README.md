@@ -363,8 +363,9 @@ coverage on Python 3.12 and 3.13 (see
   as realistic.
 - **Load-test coverage is narrow.** Locust CSV only reads `Aggregated` rows
   and discards per-endpoint rows; k6 NDJSON consumes only the four standard
-  HTTP metrics (`http_reqs`, `http_req_duration`, `http_req_failed`, `vus`),
-  ignores custom metrics, and uses a fixed one-second bucket width in v1.
+  HTTP metrics (`http_reqs`, `http_req_duration`, `http_req_failed`, `vus`)
+  and ignores custom metrics. The k6 aggregation bucket width is configurable
+  with `load_test.bucket_seconds` (default one second).
 - **Prometheus is the only metrics backend.** Collection uses sequential
   `/api/v1/query_range` calls; there is no instant-query support. Multiple
   label series returned by a query are summed per timestamp, so queries are
